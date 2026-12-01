@@ -19,7 +19,7 @@
 [data-theme="dark"]{--g:#ff7043;--g2:#ff8a65;--ok:#66bb6a;--bg:#141210;--card:#1f1b18;--txt:#f5ebe6;--m:#a89890;--l:#362e2a;--soft:#2e2019;--err:#ef5350;--errbg:#331a1a;--bd:#332814}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:80px;transition:background .2s,color .2s}
-header{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+header{background:var(--g);color:#fff;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .h-brand{display:flex;align-items:center;gap:9px}
 .h-logo{width:30px;height:30px;border-radius:50%;background:#fff;object-fit:cover}
 .h-acts{display:flex;gap:6px;align-items:center}
@@ -59,7 +59,12 @@ button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var
 .subtabs button.on{background:var(--g);color:#fff}
 #qr-box{margin-top:10px;border-radius:12px;overflow:hidden}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--l);padding-bottom:env(safe-area-inset-bottom);z-index:10}
-nav button{flex:1;background:none;color:var(--m);border-radius:0;padding:14px 0}nav .on{color:var(--g);box-shadow:inset 0 3px var(--g)}
+nav button{flex:1;background:none;color:var(--m);border-radius:0;padding:14px 0;font-size:13px}nav .on{color:var(--g);box-shadow:inset 0 3px var(--g)}
+.sc{flex:1;display:flex;justify-content:center}nav .sc button{flex:none;width:56px;height:56px;margin-top:-18px;border-radius:50%;background:var(--g);color:#fff;padding:0;border:4px solid var(--bg);font-size:12px}
+textarea{width:100%;padding:11px;border:1px solid var(--l);border-radius:10px;font:inherit;background:var(--bg);color:var(--txt);resize:vertical}
+.nt{white-space:pre-wrap;word-break:break-word}.saya{background:var(--soft);border-radius:8px;padding:4px 8px!important}
+summary{cursor:pointer;font-weight:700;color:var(--g);margin:14px 0 8px}
+#qr-wrap{position:fixed;inset:0;z-index:30;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 16px 16px;overflow:auto}
 #t{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1f1916;color:#fff;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;pointer-events:none;z-index:20}#t.on{opacity:1}
 </style>
 </head>
@@ -74,9 +79,12 @@ nav button{flex:1;background:none;color:var(--m);border-radius:0;padding:14px 0}
 <main id="app">Memuatkan…</main>
 <nav id="nav" hidden>
   <button data-t="utama" onclick="go('utama')">Utama</button>
-  <button data-t="jadual" onclick="go('jadual')">Jadual 2027</button>
-  <button data-t="profil" onclick="go('profil')">Profil</button>
+  <button data-t="cuti" onclick="go('cuti')">Cuti</button>
+  <span class="sc"><button onclick="toggleQR()">SCAN</button></span>
+  <button data-t="cde" onclick="go('cde')">CDE</button>
+  <button data-t="akaun" onclick="go('akaun')">Akaun</button>
 </nav>
+<div id="qr-wrap" hidden><h3>Scan QR CDE</h3><div id="qr-box"></div><button class="s x" style="width:100%;margin-top:12px" onclick="stopQR()">Tutup Pengimbas</button></div>
 <div id="t"></div>
 
 <script>
@@ -90,7 +98,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).
 const hr = j => (j / 6).toFixed(1);
 
 let U = JSON.parse(localStorage.dsa || 'null');
-let S = { tab: 'utama', ptab: 'cde', bln: YR + '-01', flt: '', sen: [], d: null, bl: false };
+let S = { tab: 'utama', jv: 'hari', bln: today().startsWith(YR) ? today().slice(0, 7) : YR + '-01', flt: '', sen: [], d: null, bl: false, nf: false, ne: '' };
 let E = {}, qrObj = null, deferredPrompt = null;
 
 // Tema Gelap / Cerah
@@ -159,8 +167,7 @@ const lbl = () => {
   $('#lh').hidden = r;
   $('#fpin').hidden = !r;
 };
-const go = t => { stopQR(); S.tab = t; draw(); };
-const setPTab = pt => { stopQR(); S.ptab = pt; draw(); };
+const go = t => { stopQR(); S.tab = t; E = {}; S.nf = false; S.ne = ''; draw(); };
 
 function login(m, n) {
   $('#nav').hidden = 1;
@@ -211,7 +218,7 @@ async function doLogin() {
   const s = S.sen.find(x => x.nama == nama); if (s) s.daftar = true;
   load();
 }
-const out = () => { stopQR(); localStorage.removeItem('dsa'); U = null; login(); };
+const out = () => { stopQR(); localStorage.removeItem('dsa'); U = null; S.tab = 'utama'; E = {}; S.nf = false; S.ne = ''; login(); };
 
 async function refreshData() {
   if (!U) return location.reload();
@@ -234,77 +241,58 @@ async function load(showDone = false) {
 
 function draw() {
   $('#nav').hidden = 0;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t == S.tab));
-  $('#app').innerHTML = ({ utama, jadual, profil })[S.tab]();
+  document.querySelectorAll('#nav button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t == S.tab));
+  $('#app').innerHTML = ({ utama, cuti, cde, akaun })[S.tab]();
 }
 
+// ---- Utama: hari jadi, buletin, jadual, cuti akan datang
 const utama = () => {
   const t = today(), c = S.d.cuti.filter(x => x.tamat >= t).sort((a, b) => a.mula < b.mula ? -1 : 1);
-  const bl = S.d.buletin || [], n = S.bl ? 30 : 8, lh = S.d.lahir || {};
-  const bd = bday(lh).map(b => `<div class="bl bd"><span class="tg" style="margin:0 8px 0 0">Hari jadi</span><b>${nm(b.n)}</b>: ${b.k == 0 ? 'hari ini. Selamat hari jadi!' : b.k == 1 ? 'esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</div>`).join('');
-  const ac = bl.slice(0, n).map(x => `<div class="bl"><div><b>${nm(x.nama)}</b> ${e(x.mesej)}</div><small>${ago(x.masa)}</small></div>`).join('');
+  const bd = bday(S.d.lahir || {}).map(b => `<div class="bl bd"><span class="tg" style="margin:0 8px 0 0">Hari jadi</span><b>${nm(b.n)}</b>: ${b.k == 0 ? 'hari ini. Selamat hari jadi!' : b.k == 1 ? 'esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</div>`).join('');
+  const nota = S.d.nota || [], n = S.bl ? 30 : 5;
+  const borang = (id, isi) => `<textarea id="nm" rows="3" maxlength="300" placeholder="Berita atau peringatan…">${e(isi)}</textarea><div class="fx" style="margin-top:6px"><button class="s" onclick="saveN('${e(id)}')">Simpan</button><button class="s o" onclick="S.nf=false;S.ne='';draw()">Batal</button></div>`;
+  const senarai = nota.slice(0, n).map(x => `<div class="bl">${S.ne == x.id ? borang(x.id, x.mesej) : `<div class="nt">${e(x.mesej)}</div><div class="fx"><small>${nm(x.nama)} • ${ago(x.masa)}</small>${x.nama == U.nama ? `<span style="white-space:nowrap"><button class="s o" onclick="S.ne='${e(x.id)}';S.nf=false;draw()">Edit</button> <button class="s x" onclick="delN('${e(x.id)}')">Buang</button></span>` : ''}</div>`}</div>`).join('');
   return `${installBanner()}
-    <h3>Buletin${bl.length > 8 ? `<button class="s o" onclick="S.bl=!S.bl;draw()">${S.bl ? 'Kurang' : 'Lagi'}</button>` : ''}</h3>
-    <div class="card">${bd}${ac || (bd ? '' : '<p class="m">Belum ada aktiviti.</p>')}</div>
+    ${bd ? `<div class="card">${bd}</div>` : ''}
+    <h3>Buletin<button class="s" onclick="S.nf=true;S.ne='';draw();$('#nm').focus()">+ Tambah</button></h3>
+    <div class="card">${S.nf ? borang('', '') : ''}${senarai || (S.nf ? '' : '<p class="m">Belum ada nota.</p>')}${nota.length > 5 ? `<button class="s o" onclick="S.bl=!S.bl;draw()">${S.bl ? 'Kurang' : 'Lagi'}</button>` : ''}</div>
+    <h3>Jadual</h3>
+    ${jadual()}
     <h3>Cuti Akan Datang</h3>
-    ${c.map(x => `<div class="row"><div><b>${nm(x.nama)}</b><small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><span>${fd(x.mula)}${x.tamat != x.mula ? ' – ' + fd(x.tamat) : ''}</span></div>`).join('') || '<p class="m">Tiada cuti akan datang.</p>'}
-    <h3>Ringkasan CDE ${YR}<button class="s o" onclick="salin()">Salin</button></h3>
-    ${S.sen.map(s => {
-      const z = sm(s.nama), done = z.jam >= TARGET_JAM;
-      return `<div class="row"><div class="fx">${avHtml(s.nama, true)}<div>${nm(s.nama)}<small>${z.sesi} sesi • ${hr(z.jam)} hari ${done ? '✅' : ''}</small></div></div><b class="jm">${z.jam}/${TARGET_JAM}j</b></div>`;
-    }).join('')}`;
+    ${c.map(x => `<div class="row"><div><b>${nm(x.nama)}</b><small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><span>${fd(x.mula)}${x.tamat != x.mula ? ' – ' + fd(x.tamat) : ''}</span></div>`).join('') || '<p class="m">Tiada cuti akan datang.</p>'}`;
 };
 
-function salin() {
-  navigator.clipboard.writeText('CDE ' + YR + '\n' + S.sen.map(s => { const z = sm(s.nama); return `${s.nama}: ${z.jam} jam, ${z.sesi} sesi, ${hr(z.jam)} hari`; }).join('\n')).then(() => toast('Disalin'));
-}
+const hari = d => `<div class="day"><b>${fd(d)} <small style="display:inline">${['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'][new Date(d + 'T00:00').getDay()]}</small></b>${S.d.jadual.filter(r => r.tarikh == d && (S.jv != 'bulan' || !S.flt || r.nama === S.flt)).map(r => {
+  const c = S.d.cuti.find(x => x.nama == r.nama && x.mula <= d && d <= x.tamat);
+  return `<div class="${c ? 'lv' : ''} ${r.nama == U.nama ? 'saya' : ''}"><span>${nm(r.nama)}</span><small>${e(r.tugas)}</small>${c ? `<em>Cuti${c.pengganti ? ', ganti: ' + e(c.pengganti) : ''}</em>` : ''}</div>`;
+}).join('')}</div>`;
 
 const jadual = () => {
+  const tab = `<div class="subtabs">${[['hari', 'Hari ini'], ['bulan', 'Sebulan'], ['saya', 'Saya']].map(([k, v]) => `<button class="${S.jv == k ? 'on' : ''}" onclick="S.jv='${k}';draw()">${v}</button>`).join('')}</div>`;
+  const tarikh = a => [...new Set(a.map(r => String(r.tarikh)))].sort();
+  if (S.jv == 'saya') {
+    const my = S.d.jadual.filter(r => r.nama === U.nama).sort((a, b) => a.tarikh < b.tarikh ? -1 : 1);
+    return tab + `<div class="card">${my.map(r => `<div class="bl fx"><b>${fd(r.tarikh)}</b><span>${e(r.tugas)}</span></div>`).join('') || '<p class="m">Jadual anda belum diisi.</p>'}</div>`;
+  }
+  if (S.jv == 'hari') {
+    const t = today(), semua = tarikh(S.d.jadual);
+    if (semua.includes(t)) return tab + hari(t);
+    const next = semua.find(d => d > t);
+    return tab + '<p class="m">Tiada jadual hari ini.</p>' + (next ? '<small>Jadual seterusnya:</small>' + hari(next) : '');
+  }
   const list = S.d.jadual.filter(r => (S.bln === 'ALL' || String(r.tarikh).startsWith(S.bln)) && (!S.flt || r.nama === S.flt));
-  const by = {}; list.forEach(r => (by[r.tarikh] = by[r.tarikh] || []).push(r));
   const mOpts = `<option value="ALL" ${S.bln === 'ALL' ? 'selected' : ''}>Semua Bulan (${YR})</option>` + MF.map((m, i) => {
     const v = YR + '-' + String(i + 1).padStart(2, '0');
     return `<option value="${v}" ${S.bln === v ? 'selected' : ''}>${m} ${YR}</option>`;
   }).join('');
   const nOpts = `<option value="">Semua Staf</option>` + S.sen.map(s => `<option value="${e(s.nama)}" ${S.flt === s.nama ? 'selected' : ''}>${e(s.nama)}</option>`).join('');
-  return `<div class="card"><div class="fx"><select onchange="S.bln=this.value;draw()">${mOpts}</select><select onchange="S.flt=this.value;draw()">${nOpts}</select></div></div>
-    ${Object.keys(by).sort().map(d => `<div class="day"><b>${fd(d)} <small style="display:inline">${['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'][new Date(d + 'T00:00').getDay()]}</small></b>${by[d].map(r => {
-      const c = S.d.cuti.find(x => x.nama == r.nama && x.mula <= d && d <= x.tamat);
-      return `<div class="${c ? 'lv' : ''}"><span>${nm(r.nama)}</span><small>${e(r.tugas)}</small>${c ? `<em>Cuti${c.pengganti ? ', ganti: ' + e(c.pengganti) : ''}</em>` : ''}</div>`;
-    }).join('')}</div>`).join('') || '<p class="m">Jadual bagi pilihan ini belum diisi.</p>'}`;
+  return tab + `<div class="card"><div class="fx"><select onchange="S.bln=this.value;draw()">${mOpts}</select><select onchange="S.flt=this.value;draw()">${nOpts}</select></div></div>` + (tarikh(list).map(hari).join('') || '<p class="m">Jadual bagi pilihan ini belum diisi.</p>');
 };
 
-const profil = () => {
-  const lm = ((S.d.lahir || {})[U.nama] || '-').split('-').map(Number), z = sm(U.nama);
-  const pctRaw = Math.round((z.jam / TARGET_JAM) * 100);
-  const pctBar = Math.min(100, pctRaw);
-  const capai = z.jam >= TARGET_JAM;
+// ---- Cuti
+const cuti = () => {
   const mc = S.d.cuti.filter(x => x.nama == U.nama).sort((a, b) => a.mula < b.mula ? 1 : -1);
-  const mi = [...S.d.mine].sort((a, b) => a.tarikh < b.tarikh ? 1 : -1);
-  const myJad = S.d.jadual.filter(r => r.nama === U.nama).sort((a, b) => a.tarikh < b.tarikh ? -1 : 1);
-
-  let body = '';
-  if (S.ptab === 'cde') {
-    body = `<h3>CDE Saya (${YR})
-      <div class="fx" style="gap:6px">
-        <button class="s o" onclick="toggleQR()">📷 QR</button>
-        <button class="s" onclick="janaPDF()">📄 PDF</button>
-      </div></h3>
-      <div id="qr-wrap" class="card" hidden><div id="qr-box"></div><button class="s x" style="width:100%;margin-top:8px" onclick="stopQR()">Tutup Pengimbas</button></div>
-      <div class="card">
-        <div class="drop" onclick="$('#fi').click()">Muat naik / Tampal (Paste) Sijil PDF, PNG atau JPG</div>
-        <input type="file" id="fi" accept=".pdf,image/png,image/jpeg" hidden onchange="pick(this.files[0])">
-        <small id="st">Sijil daripada <b>jp.ain@gov.my</b> juga masuk secara automatik.</small>
-        <label>Tajuk CDE</label><input id="etj" placeholder="Contoh: Kursus Kawalan Infeksi">
-        <div class="fx"><div style="flex:1"><label>Tarikh</label><input type="date" id="et" value="${YR}-01-01"></div><div style="width:110px"><label>Jam</label><input type="number" id="ej" step="0.5" inputmode="decimal"></div></div>
-        <button onclick="saveE()">${E.e ? 'Kemas kini CDE' : 'Simpan CDE'}</button>
-      </div>
-      ${mi.map(x => `<div class="row"><div><b>${e(x.tajuk || 'CDE')}</b><small>${fd(x.tarikh)} • ${x.jam} jam ${x.fail ? `• <a href="javascript:buka('${x.id}')" style="color:var(--g)">Buka PDF</a>` : ''}</small></div><div><button class="s o" onclick="editE('${x.id}')">Edit</button> <button class="s x" onclick="del('CDE','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Belum ada rekod CDE.</p>'}`;
-  } else if (S.ptab === 'jadual') {
-    body = `<h3>Jadual Bertugas Saya (${YR})</h3>
-      <div class="card">${myJad.length ? myJad.map(r => `<div class="bl fx"><b>${fd(r.tarikh)}</b><span>${e(r.tugas)}</span></div>`).join('') : '<p class="m" style="margin:0">Ruangan jadual bertugas 2027 anda. Akan dipaparkan secara automatik apabila jadual dimasukkan.</p>'}</div>`;
-  } else {
-    body = `<h3>Cuti Saya</h3>
+  return `<h3>Cuti Saya</h3>
       <div class="card">
         <div class="fx"><div style="flex:1"><label>Mula</label><input type="date" id="cm"></div><div style="flex:1"><label>Tamat</label><input type="date" id="ct"></div></div>
         <label>Pengganti</label><select id="cp"><option value="">Tiada / belum ada</option>${S.sen.filter(s => s.nama != U.nama && (rl(U.nama) == 'PT' || rl(s.nama) != 'PT')).map(s => `<option value="${e(s.nama)}">${e(s.nama)}</option>`).join('')}</select>
@@ -312,21 +300,37 @@ const profil = () => {
         <button onclick="saveC()">${E.c ? 'Kemas kini cuti' : 'Simpan cuti'}</button>
       </div>
       ${mc.map(x => `<div class="row"><div>${fd(x.mula)}${x.tamat != x.mula ? ' – ' + fd(x.tamat) : ''}<small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><div><button class="s o" onclick="editC('${x.id}')">Edit</button> <button class="s x" onclick="del('Cuti','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Tiada rekod cuti.</p>'}`;
-  }
+};
 
-  return `
-    <div class="card">
-      <div class="fx">
-        <div class="fx">${avHtml(U.nama)}<div><b>${nm(U.nama)}</b><small>${e(S.d.emel || 'Emel belum diisi')}</small></div></div>
-        <button class="s o" onclick="out()">Keluar</button>
-      </div>
-      <div class="prog-wrap">
+// ---- CDE
+const cde = () => {
+  const z = sm(U.nama), pctRaw = Math.round((z.jam / TARGET_JAM) * 100), pctBar = Math.min(100, pctRaw), capai = z.jam >= TARGET_JAM;
+  const mi = [...S.d.mine].sort((a, b) => a.tarikh < b.tarikh ? 1 : -1);
+  return `<div class="card"><div>
         <div class="fx"><small style="color:var(--txt);font-weight:600">Sasaran CDE ${YR}: ${z.jam} / ${TARGET_JAM} jam</small><small style="font-weight:700;color:${capai ? 'var(--ok)' : 'var(--g)'}">${pctRaw}% ${capai ? '✅ Tercapai' : ''}</small></div>
         <div class="prog-bar"><div class="prog-fill ${capai ? 'done' : ''}" style="width:${pctBar}%"></div></div>
-        <small>${z.sesi} sesi • ${hr(z.jam)} hari (6 jam = 1 hari)</small>
+        <small>${z.sesi} sesi • ${hr(z.jam)} hari (6 jam = 1 hari)</small></div></div>
+    <h3>CDE Saya (${YR})<button class="s" onclick="janaPDF()">📄 PDF</button></h3>
+    <div class="card">
+        <div class="drop" onclick="$('#fi').click()">Muat naik / Tampal (Paste) Sijil PDF, PNG atau JPG</div>
+        <input type="file" id="fi" accept=".pdf,image/png,image/jpeg" hidden onchange="pick(this.files[0])">
+        <small id="st">Sijil daripada <b>jp.ain@gov.my</b> juga masuk secara automatik.</small>
+        <label>Tajuk CDE</label><input id="etj" placeholder="Contoh: Kursus Kawalan Infeksi">
+        <div class="fx"><div style="flex:1"><label>Tarikh</label><input type="date" id="et" value="${YR}-01-01"></div><div style="width:110px"><label>Jam</label><input type="number" id="ej" step="0.5" inputmode="decimal"></div></div>
+        <button onclick="saveE()">${E.e ? 'Kemas kini CDE' : 'Simpan CDE'}</button>
       </div>
-      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:var(--g);font-weight:600">Edit Profil / Gambar / Tukar PIN</summary>
-        <label>Pilih Avatar Sedia Ada</label>
+      ${mi.map(x => `<div class="row"><div><b>${e(x.tajuk || 'CDE')}</b><small>${fd(x.tarikh)} • ${x.jam} jam ${x.fail ? `• <a href="javascript:buka('${x.id}')" style="color:var(--g)">Buka PDF</a>` : ''}</small></div><div><button class="s o" onclick="editE('${x.id}')">Edit</button> <button class="s x" onclick="del('CDE','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Belum ada rekod CDE.</p>'}
+    <details><summary>Ringkasan CDE semua staf</summary>
+      <button class="s o" style="margin-bottom:8px" onclick="salin()">Salin nama &amp; jam</button>
+      ${S.sen.map(s => `<div class="row"><div class="fx">${avHtml(s.nama, true)}<div>${nm(s.nama)}</div></div><b class="jm">${sm(s.nama).jam} jam</b></div>`).join('')}
+    </details>`;
+};
+
+// ---- Akaun
+const akaun = () => {
+  const lm = ((S.d.lahir || {})[U.nama] || '-').split('-').map(Number);
+  return `<div class="card"><div class="fx"><div class="fx">${avHtml(U.nama)}<div><b>${nm(U.nama)}</b><small>${e(S.d.emel || 'Emel belum diisi')}</small></div></div><button class="s o" onclick="out()">Keluar</button></div></div>
+    <div class="card"><label>Pilih Avatar Sedia Ada</label>
         <div class="presets">${PRESETS.map(p => `<button type="button" onclick="setAv('${p}')">${p}</button>`).join('')}</div>
         <div class="fx" style="margin-top:6px">
           <button type="button" class="s o" style="flex:1" onclick="$('#avG').click()">📁 Galeri</button>
@@ -337,16 +341,15 @@ const profil = () => {
         <label>Emel (untuk sijil jp.ain@gov.my &amp; reset PIN)</label><input id="pe" type="email" value="${e(S.d.emel || '')}">
         <label>Hari Jadi</label><div class="fx"><select id="bd">${optH(lm[1])}</select><select id="bm">${optB(lm[0])}</select></div>
         <label>Tukar PIN Baharu (pilihan, 4 digit)</label><input id="pp" type="password" inputmode="numeric" maxlength="4" placeholder="Biarkan kosong jika tidak tukar">
-        <button onclick="saveProfil()">Simpan Tetapan Profil</button>
-      </details>
-    </div>
-    <div class="subtabs">
-      <button class="${S.ptab === 'cde' ? 'on' : ''}" onclick="setPTab('cde')">CDE Saya</button>
-      <button class="${S.ptab === 'jadual' ? 'on' : ''}" onclick="setPTab('jadual')">Jadual</button>
-      <button class="${S.ptab === 'cuti' ? 'on' : ''}" onclick="setPTab('cuti')">Cuti</button>
-    </div>
-    ${body}`;
+        <button onclick="saveProfil()">Simpan Tetapan Profil</button></div>`;
 };
+
+async function saveN(id) { const mesej = $('#nm').value.trim(); if (!mesej) return toast('Tulis nota dahulu'); const r = await api({ a: 'notaSimpan', ...U, id, mesej }); if (!r.ok) return toast(r.err); S.nf = false; S.ne = ''; toast('Disimpan'); load(); }
+async function delN(id) { if (!confirm('Buang nota ini?')) return; const r = await api({ a: 'notaPadam', ...U, id }); if (!r.ok) return toast(r.err); toast('Dibuang'); load(); }
+
+function salin() {
+  navigator.clipboard.writeText('*CDE ' + YR + '*\n' + S.sen.map((s, i) => `${i + 1}. ${s.nama}: ${sm(s.nama).jam} jam`).join('\n')).then(() => toast('Disalin. Paste dalam WhatsApp'), () => toast('Tidak dapat disalin'));
+}
 
 // Avatar & Profil
 async function setAv(v) { const r = await api({ a: 'profilKemaskini', ...U, avatar: v }); if (r.ok) { toast('Avatar dikemas kini'); load(); } else toast(r.err); }
@@ -373,7 +376,7 @@ function toggleQR() {
     else toast('QR dibaca: ' + txt);
   }).catch(() => { toast('Kamera tidak dapat diakses'); stopQR(); });
 }
-function stopQR() { if (qrObj) { qrObj.stop().catch(() => {}); qrObj = null; } const w = $('#qr-wrap'); if (w) w.hidden = true; }
+function stopQR() { if (qrObj) { const o = qrObj; qrObj = null; o.stop().then(() => o.clear()).catch(() => {}); } const w = $('#qr-wrap'); if (w) w.hidden = true; }
 
 // Jana Laporan CDE ke PDF
 function janaPDF() {
@@ -393,8 +396,8 @@ function janaPDF() {
 }
 
 // CRUD Cuti & CDE
-function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.ptab = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cn').value = x.nota; $('#cm').scrollIntoView(); }
-function editE(id) { const x = S.d.mine.find(r => r.id == id); S.ptab = 'cde'; E = { e: id }; draw(); $('#et').value = x.tarikh; $('#etj').value = x.tajuk || ''; $('#ej').value = x.jam; $('#etj').scrollIntoView(); }
+function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.tab = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cn').value = x.nota; $('#cm').scrollIntoView(); }
+function editE(id) { const x = S.d.mine.find(r => r.id == id); S.tab = 'cde'; E = { e: id }; draw(); $('#et').value = x.tarikh; $('#etj').value = x.tajuk || ''; $('#ej').value = x.jam; $('#etj').scrollIntoView(); }
 async function saveC() { const rec = { id: E.c || '', mula: $('#cm').value, tamat: $('#ct').value, pengganti: $('#cp').value.trim(), nota: $('#cn').value.trim() }; if (!rec.mula || !rec.tamat) return toast('Isi tarikh mula & tamat'); if (rec.tamat < rec.mula) return toast('Tarikh tamat sebelum mula'); const r = await api({ a: 'simpan', ...U, jenis: 'Cuti', rec }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function saveE() { const jam = +$('#ej').value; if (!(jam > 0)) return toast('Isi jam CDE'); const r = await api({ a: 'simpan', ...U, jenis: 'CDE', rec: { id: E.e || '', tarikh: $('#et').value || (YR + '-01-01'), tajuk: $('#etj').value.trim(), jam }, fail: E.f }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function del(j, id) { if (!confirm('Padam rekod ini?')) return; const r = await api({ a: 'padam', ...U, jenis: j, id }); if (r.ok) { toast('Dipadam'); load(); } else toast(r.err); }
@@ -402,15 +405,18 @@ async function buka(id) { toast('Membuka sijil…'); const r = await api({ a: 'f
 async function pick(f) {
   if (!f) return; const pdf = f.type == 'application/pdf';
   if (!pdf && !/^image\/(png|jpe?g)$/.test(f.type)) return toast('Hanya PDF, PNG atau JPG');
-  if (pdf && f.size > 10e6) return toast('PDF melebihi 10MB');
+  if (pdf && f.size > 4e6) return toast('PDF melebihi 4MB');
+  const me = E;
   $('#st').textContent = 'Membaca sijil…';
   const data = pdf ? await b64(f) : (await imgResize(f)).split(',')[1], mime = pdf ? f.type : 'image/jpeg';
+  if (me !== E) return;
   E.f = { nama: f.name, mime, data };
   const r = await api({ a: 'baca', ...U, mime, data });
+  if (me !== E || !$('#st')) return;
   $('#st').textContent = r.ok && r.jam ? `Dibaca: ${r.jam} jam. Sila semak.` : 'Sila isi maklumat CDE sendiri.';
   if (r.ok) { if (r.jam) $('#ej').value = r.jam; if (r.tarikh) $('#et').value = r.tarikh; if (r.tajuk) $('#etj').value = r.tajuk; }
 }
-addEventListener('paste', ev => { const f = ev.clipboardData && ev.clipboardData.files[0]; if (f && S.tab == 'profil' && S.ptab == 'cde') pick(f); });
+addEventListener('paste', ev => { const f = ev.clipboardData && ev.clipboardData.files[0]; if (f && S.tab == 'cde') pick(f); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 (async () => { const r = await api({ a: 'senarai' }); if (r.senarai) localStorage.sen = JSON.stringify(r.senarai); S.sen = r.senarai || JSON.parse(localStorage.sen || '[]'); U ? load() : login(r.err); })();
 </script>
