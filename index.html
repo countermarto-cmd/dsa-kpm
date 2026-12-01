@@ -154,6 +154,9 @@ const avHtml = (nama, sm = false) => {
 };
 const rl = n => (S.sen.find(s => s.nama == n) || {}).peranan || 'DSA';
 const nm = n => e(n) + (rl(n) == 'PT' ? '<span class="tg">PT</span>' : '');
+// nama pendek: buang bin/binti dan gelaran depan; PANGGILAN untuk kes khas
+const PANGGILAN = { Azira: 'Husna', Noraini: 'Marini' };
+const pendek = n => { const w = n.split(/ (?:bin|binti|a\/[pl]) /i)[0].split(' '); while (w.length > 1 && /^(muhammad|muhamad|mohammad|mohd|muhd|ahmad|nor|nur)$/i.test(w[0])) w.shift(); return PANGGILAN[w[0]] || w[0]; };
 const sm = n => S.d.sum[n] || { jam: 0, sesi: 0 };
 const ago = m => { const s = (Date.now() - new Date(m).getTime()) / 6e4; return s < 1 ? 'baru sahaja' : s < 60 ? Math.floor(s) + ' minit lalu' : s < 1440 ? Math.floor(s / 60) + ' jam lalu' : s < 2880 ? 'semalam' : fd(m.slice(0, 10)); };
 const bday = lh => {
@@ -176,8 +179,9 @@ const hariJadi = lh => {
     return { n, x, k: Math.round((x - t) / 864e5) };
   }).filter(b => !isNaN(b.k)).sort((a, b) => a.k - b.k);
 };
-const optH = v => '<option value="">Hari</option>' + [...Array(31)].map((_, i) => `<option ${v == i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('');
-const optB = v => '<option value="">Bulan</option>' + MS.map((x, i) => `<option value="${i + 1}" ${v == i + 1 ? 'selected' : ''}>${x}</option>`).join('');
+
+const optH = '<option value="">Hari</option>' + [...Array(31)].map((_, i) => `<option>${i + 1}</option>`).join('');
+const optB = () => '<option value="">Bulan</option>' + MS.map((x, i) => `<option value="${i + 1}">${x}</option>`).join('');
 
 const lbl = () => {
   const o = $('#ln').selectedOptions[0], r = o && o.dataset.d == '1';
@@ -194,7 +198,6 @@ function login(m, n) {
     <label>PIN 4 digit</label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
     <div id="lh">
       <label>Emel (untuk auto-simpan sijil jp.ain@gov.my &amp; reset PIN)</label><input id="le" type="email" placeholder="nama@gmail.com">
-      <label>Hari jadi (hari &amp; bulan)</label><div class="fx"><select id="lhd">${optH()}</select><select id="lhm">${optB()}</select></div>
     </div>
     <button id="lbtn" onclick="doLogin()"></button>
     <a id="fpin" class="lnk" onclick="forgotPinUI()">Lupa PIN?</a>
@@ -228,9 +231,9 @@ async function doForgotPin() {
 async function doLogin() {
   const nama = $('#ln').value, pin = $('#lp').value, reg = $('#ln').selectedOptions[0].dataset.d != '1';
   if (!/^\d{4}$/.test(pin)) return login('PIN mesti 4 digit', nama);
-  const hd = $('#lhd').value, hm = $('#lhm').value, emel = $('#le').value.trim();
-  if (reg && (!hd || !hm || !emel)) return login('Lengkapkan emel dan hari jadi', nama);
-  const r = await api({ a: reg ? 'daftar' : 'login', nama, pin, emel, lahir: reg ? hm.padStart(2, '0') + '-' + hd.padStart(2, '0') : '' });
+  const emel = $('#le').value.trim();
+  if (reg && !emel) return login('Lengkapkan emel', nama);
+  const r = await api({ a: reg ? 'daftar' : 'login', nama, pin, emel });
   if (!r.ok) return login(r.err, nama);
   U = { nama, pin }; localStorage.dsa = JSON.stringify(U);
   const s = S.sen.find(x => x.nama == nama); if (s) s.daftar = true;
@@ -267,14 +270,14 @@ function draw() {
 // ---- Utama: hari jadi, buletin, jadual, cuti akan datang
 const utama = () => {
   const t = today(), c = S.d.cuti.filter(x => x.tamat >= t).sort((a, b) => a.mula < b.mula ? -1 : 1);
-  const semua = hariJadi(S.d.lahir || {}), dekat = semua.filter(b => b.k <= 7), bd = dekat.length ? dekat : semua.slice(0, 1);
+  const semua = hariJadi(S.d.lahir || {}).filter(b => b.n !== U.nama), dekat = semua.filter(b => b.k <= 7), bd = dekat.length ? dekat : semua.slice(0, 1);
   const julat = x => fd(x.mula) + (x.tamat != x.mula ? ' – ' + fd(x.tamat) : '');
   const nota = S.d.nota || [], n = S.bl ? 30 : 5;
   const borang = (id, isi) => `<textarea id="nm" rows="3" maxlength="300" placeholder="Berita atau peringatan…">${e(isi)}</textarea><div class="fx" style="margin-top:6px"><button class="s" onclick="saveN('${e(id)}')">Simpan</button><button class="s o" onclick="S.nf=false;S.ne='';draw()">Batal</button></div>`;
   const senarai = nota.slice(0, n).map(x => `<div class="bl">${S.ne == x.id ? borang(x.id, x.mesej) : `<div class="nt">${e(x.mesej)}</div><div class="fx"><small>${nm(x.nama)} • ${ago(x.masa)}</small>${x.nama == U.nama ? `<span style="white-space:nowrap"><button class="s o" onclick="S.ne='${e(x.id)}';S.nf=false;draw()">Edit</button> <button class="s x" onclick="delN('${e(x.id)}')">Buang</button></span>` : ''}</div>`}</div>`).join('');
   return `${installBanner()}
     <div class="duo">
-      <div><h4><svg viewBox="0 0 24 24"><path d="M4 21h16M5 21v-8h14v8M5 16c2 2 5-2 7 0s5 2 7 0M12 13V9M12 5v1"/></svg>Hari Jadi</h4>${bd.map(b => `<p class="${b.k == 0 ? 'bd' : ''}"><b>${nm(b.n)}</b><small>${b.k == 0 ? 'Hari ini. Selamat hari jadi!' : b.k == 1 ? 'Esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</small></p>`).join('') || '<small>Belum diisi.</small>'}</div>
+      <div><h4><svg viewBox="0 0 24 24"><path d="M4 21h16M5 21v-8h14v8M5 16c2 2 5-2 7 0s5 2 7 0M12 13V9M12 5v1"/></svg>Hari Jadi</h4>${bd.map(b => `<p class="${b.k == 0 ? 'bd' : ''}"><b>${nm(b.n)}</b><small>${b.k == 0 ? 'Hari ini. Selamat hari jadi!' : b.k == 1 ? 'Esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</small></p>`).join('') || '<small>Tarikh DSA lain belum diisi.</small>'}</div>
       <div onclick="S.ca=!S.ca;draw()"><h4><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Cuti</h4>${c.slice(0, 2).map(x => `<p><b>${nm(x.nama)}</b><small>${julat(x)}</small></p>`).join('') || '<small>Tiada cuti akan datang.</small>'}${c.length ? `<small style="color:var(--g);font-weight:600">${S.ca ? 'Tutup' : 'Lihat semua (' + c.length + ')'}</small>` : ''}</div>
     </div>
     ${S.ca && c.length ? `<h3>Cuti akan datang</h3>${c.map(x => `<div class="row"><div><b>${nm(x.nama)}</b><small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><span>${julat(x)}</span></div>`).join('')}` : ''}
@@ -344,13 +347,12 @@ const cde = () => {
       ${mi.map(x => `<div class="row"><div><b>${e(x.tajuk || 'CDE')}</b><small>${fd(x.tarikh)} • ${x.jam} jam ${x.fail ? `• <a href="javascript:buka('${x.id}')" style="color:var(--g)">Buka PDF</a>` : ''}</small></div><div><button class="s o" onclick="editE('${x.id}')">Edit</button> <button class="s x" onclick="del('CDE','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Belum ada rekod CDE.</p>'}
     <details><summary>Ringkasan CDE semua staf</summary>
       <button class="s o" style="margin-bottom:8px" onclick="salin()">Salin nama &amp; jam</button>
-      ${S.sen.map(s => `<div class="row"><div class="fx">${avHtml(s.nama, true)}<div>${nm(s.nama)}</div></div><b class="jm">${sm(s.nama).jam} jam</b></div>`).join('')}
+      ${S.sen.map(s => `<div class="row"><div class="fx">${avHtml(s.nama, true)}<div>${e(pendek(s.nama))}${rl(s.nama) == 'PT' ? '<span class="tg">PT</span>' : ''}</div></div><b class="jm">${sm(s.nama).jam} jam</b></div>`).join('')}
     </details>`;
 };
 
 // ---- Akaun
 const akaun = () => {
-  const lm = ((S.d.lahir || {})[U.nama] || '-').split('-').map(Number);
   return `<div class="card"><div class="fx"><div class="fx">${avHtml(U.nama)}<div><b>${nm(U.nama)}</b><small>${e(S.d.emel || 'Emel belum diisi')}</small></div></div><button class="s o" onclick="out()">Keluar</button></div></div>
     ${dipasang() ? '' : `<div class="card"><b>Pasang sebagai app</b><small>${caraPasang()}</small>${deferredPrompt ? '<button onclick="installPWA()">Pasang</button>' : ''}</div>`}
     <div class="card"><label>Pilih Avatar Sedia Ada</label>
@@ -362,7 +364,7 @@ const akaun = () => {
         <input type="file" id="avG" accept="image/*" hidden onchange="upAv(this.files[0])">
         <input type="file" id="avC" accept="image/*" capture="user" hidden onchange="upAv(this.files[0])">
         <label>Emel (untuk sijil jp.ain@gov.my &amp; reset PIN)</label><input id="pe" type="email" value="${e(S.d.emel || '')}">
-        <label>Hari Jadi</label><div class="fx"><select id="bd">${optH(lm[1])}</select><select id="bm">${optB(lm[0])}</select></div>
+        ${(S.d.lahir || {})[U.nama] ? '' : `<label>Hari jadi (isi sekali sahaja)</label><div class="fx"><select id="bd">${optH}</select><select id="bm">${optB()}</select></div>`}
         <label>Tukar PIN Baharu (pilihan, 4 digit)</label><input id="pp" type="password" inputmode="numeric" maxlength="4" placeholder="Biarkan kosong jika tidak tukar">
         <button onclick="saveProfil()">Simpan Tetapan Profil</button></div>`;
 };
@@ -371,16 +373,18 @@ async function saveN(id) { const mesej = $('#nm').value.trim(); if (!mesej) retu
 async function delN(id) { if (!confirm('Buang nota ini?')) return; const r = await api({ a: 'notaPadam', ...U, id }); if (!r.ok) return toast(r.err); toast('Dibuang'); load(); }
 
 function salin() {
-  navigator.clipboard.writeText('*CDE ' + YR + '*\n' + S.sen.map((s, i) => `${i + 1}. ${s.nama}: ${sm(s.nama).jam} jam`).join('\n')).then(() => toast('Disalin. Paste dalam WhatsApp'), () => toast('Tidak dapat disalin'));
+  navigator.clipboard.writeText('*CDE ' + YR + '*\n' + S.sen.map((s, i) => `${i + 1}. ${pendek(s.nama)}: ${sm(s.nama).jam} jam`).join('\n')).then(() => toast('Disalin. Paste dalam WhatsApp'), () => toast('Tidak dapat disalin'));
 }
 
 // Avatar & Profil
 async function setAv(v) { const r = await api({ a: 'profilKemaskini', ...U, avatar: v }); if (r.ok) { toast('Avatar dikemas kini'); load(); } else toast(r.err); }
 async function upAv(f) { if (!f) return; toast('Memproses gambar…'); const d = await imgResize(f, 220, 0.75); setAv(d); }
 async function saveProfil() {
-  const d = $('#bd').value, m = $('#bm').value, emel = $('#pe').value.trim(), pinBaru = $('#pp').value.trim();
+  const emel = $('#pe').value.trim(), pinBaru = $('#pp').value.trim();
   if (pinBaru && !/^\d{4}$/.test(pinBaru)) return toast('PIN baharu mesti 4 digit');
-  const r = await api({ a: 'profilKemaskini', ...U, emel, pinBaru, lahir: (d && m) ? m.padStart(2, '0') + '-' + d.padStart(2, '0') : '' });
+  const d = $('#bd') ? $('#bd').value : '', m = $('#bm') ? $('#bm').value : '';
+  if (!d != !m) return toast('Pilih hari dan bulan');
+  const r = await api({ a: 'profilKemaskini', ...U, emel, pinBaru, lahir: d ? m.padStart(2, '0') + '-' + d.padStart(2, '0') : '' });
   if (r.ok) {
     if (pinBaru) { U.pin = pinBaru; localStorage.dsa = JSON.stringify(U); }
     toast('Profil disimpan'); load();
