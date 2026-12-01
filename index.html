@@ -75,6 +75,17 @@ nav button.on{color:var(--g);box-shadow:inset 0 3px var(--gold)}
 nav svg{width:22px;height:22px}
 nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;height:50px;margin-top:-26px;border-radius:50%;background:var(--btn);color:#fff;border:3px solid var(--card)}
 #t{position:fixed;left:50%;bottom:calc(86px + var(--badge));transform:translateX(-50%);background:#152033;color:#fff;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;pointer-events:none;z-index:40;width:max-content;max-width:90vw;text-align:center}#t.on{opacity:1}
+.chip{display:inline-block;font-style:normal;font-weight:700;font-size:12px;border-radius:6px;padding:4px 9px;min-width:76px;text-align:center;white-space:nowrap}
+.xt{display:block;font-size:11px;font-weight:700;text-align:center;margin-top:2px;white-space:nowrap}
+.tgs{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.bl.saya{padding-left:6px;padding-right:6px}
+.grid{overflow-x:auto;background:var(--card);border:1px solid var(--l);border-radius:12px}
+.grid table{border-collapse:separate;border-spacing:0;font-size:12px}
+.grid th,.grid td{padding:3px;border-bottom:1px solid var(--l);text-align:center;white-space:nowrap}
+.grid th:first-child{position:sticky;left:0;background:var(--card);text-align:left;padding:5px 8px;border-right:1px solid var(--l);z-index:1}
+.grid .chip{min-width:64px;font-size:11px;padding:4px 5px}
+.grid .kini{background:var(--btn);color:#fff;border-radius:6px}
+.grid tr.me th{background:var(--soft);color:var(--g)}
 </style>
 </head>
 <body>
@@ -100,14 +111,13 @@ nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;heig
 const YR = '2027', TARGET_JAM = 42;
 const $ = s => document.querySelector(s), e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const MS = 'Jan Feb Mac Apr Mei Jun Jul Ogo Sep Okt Nov Dis'.split(' ');
-const MF = 'Januari Februari Mac April Mei Jun Julai Ogos September Oktober November Disember'.split(' ');
 const PRESETS = ['🦷','🩺','👩‍⚕️','👨‍⚕️','🧡','🌟','🏥','📋'];
 const fd = s => { const p = String(s).split('-'); return p.length === 3 ? +p[2] + ' ' + MS[p[1] - 1] : s; };
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const hr = j => (j / 6).toFixed(1);
 
 let U = JSON.parse(localStorage.dsa || 'null');
-let S = { tab: 'utama', ca: false, hj: false, jv: 'hari', bln: today().startsWith(YR) ? today().slice(0, 7) : YR + '-01', flt: '', sen: [], d: null, bl: false, nf: false, ne: '' };
+let S = { tab: 'utama', ca: false, hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
 let E = {}, qrObj = null, deferredPrompt = null;
 
 // Tema Gelap / Cerah
@@ -289,31 +299,36 @@ const utama = () => {
     ${jadual()}`;
 };
 
-const hari = d => `<div class="day"><b>${fd(d)} <small style="display:inline">${['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'][new Date(d + 'T00:00').getDay()]}</small></b>${S.d.jadual.filter(r => r.tarikh == d && (S.jv != 'bulan' || !S.flt || r.nama === S.flt)).map(r => {
-  const c = S.d.cuti.find(x => x.nama == r.nama && x.mula <= d && d <= x.tamat);
-  return `<div class="${c ? 'lv' : ''} ${r.nama == U.nama ? 'saya' : ''}"><span>${nm(r.nama)}</span><small>${e(r.tugas)}</small>${c ? `<em>Cuti${c.pengganti ? ', ganti: ' + e(c.pengganti) : ''}</em>` : ''}</div>`;
-}).join('')}</div>`;
+// Jadual bulanan berwarna: "TUGAS / TUGAS TAMBAHAN"
+const WARNA = { KAUNTER: ['#f4de3c', '#1a1a1a'], PBS: ['#ea962e', '#1a1a1a'], BR1: ['#127fb3', '#fff'], BR3: ['#55852a', '#fff'], BR4: ['#17545e', '#fff'], BR6: ['#d158d3', '#1a1a1a'], BR7: ['#d1222a', '#fff'], BR8: ['#8b95a5', '#111'], KPT: ['#7be0b8', '#a80f17'], KEPP: ['#37206b', '#fff'], MC: ['#127fb3', '#fff'], RUNNER: ['#55575c', '#fff'] };
+const chip = v => {
+  if (!v) return '<span class="m">-</span>';
+  const [a, ...lain] = v.split('/').map(x => x.trim()), k = a.toUpperCase().replace(/\s+/g, '');
+  const w = WARNA[k.startsWith('PBS') ? 'PBS' : k] || ['var(--soft)', 'var(--txt)'];
+  return `<i class="chip" style="background:${w[0]};color:${w[1]}">${e(a)}</i>` + lain.map(x => `<span class="xt">${e(x)}</span>`).join('');
+};
+const sayaR = r => r.nama === U.nama || r.nama.toLowerCase() === pendek(U.nama).toLowerCase();
 
 const jadual = () => {
-  const tab = `<div class="subtabs">${[['hari', 'Hari ini'], ['bulan', 'Sebulan'], ['saya', 'Saya']].map(([k, v]) => `<button class="${S.jv == k ? 'on' : ''}" onclick="S.jv='${k}';draw()">${v}</button>`).join('')}</div>`;
-  const tarikh = a => [...new Set(a.map(r => String(r.tarikh)))].sort();
+  const R = S.d.roster || [], thn = [...new Set(R.map(r => r.tahun))].sort();
+  const tab = `<div class="subtabs">${[['bulan', 'Sebulan'], ['tahun', 'Setahun'], ['saya', 'Saya']].map(([k, v]) => `<button class="${S.jv == k ? 'on' : ''}" onclick="S.jv='${k}';draw()">${v}</button>`).join('')}</div>`;
+  if (!thn.length) return tab + '<p class="m">Jadual belum diisi.</p>';
+  const now = String(new Date().getFullYear()), ty = thn.includes(S.ty) ? S.ty : thn.includes(now) ? now : thn[thn.length - 1];
+  const list = R.filter(r => r.tahun === ty);
+  const pilih = `<div class="fx" style="margin-bottom:9px"><select aria-label="Tahun" onchange="S.ty=this.value;draw()">${thn.map(t => `<option ${t === ty ? 'selected' : ''}>${t}</option>`).join('')}</select>${S.jv == 'bulan' ? `<select aria-label="Bulan" onchange="S.mb=+this.value;draw()">${MS.map((m, i) => `<option value="${i}" ${i == S.mb ? 'selected' : ''}>${m}</option>`).join('')}</select>` : ''}</div>`;
   if (S.jv == 'saya') {
-    const my = S.d.jadual.filter(r => r.nama === U.nama).sort((a, b) => a.tarikh < b.tarikh ? -1 : 1);
-    return tab + `<div class="card">${my.map(r => `<div class="bl fx"><b>${fd(r.tarikh)}</b><span>${e(r.tugas)}</span></div>`).join('') || '<p class="m">Jadual anda belum diisi.</p>'}</div>`;
+    const me = list.find(sayaR);
+    return tab + pilih + (me ? `<div class="card">${me.bln.map((v, i) => `<div class="bl fx"><b>${MS[i]}</b><div class="tgs">${chip(v)}</div></div>`).join('')}</div>` : '<p class="m">Jadual anda belum diisi.</p>');
   }
-  if (S.jv == 'hari') {
-    const t = today(), semua = tarikh(S.d.jadual);
-    if (semua.includes(t)) return tab + hari(t);
-    const next = semua.find(d => d > t);
-    return tab + '<p class="m">Tiada jadual hari ini.</p>' + (next ? '<small>Jadual seterusnya:</small>' + hari(next) : '');
+  if (S.jv == 'tahun') {
+    const kini = ty === now ? new Date().getMonth() : -1;
+    return tab + pilih + `<div class="grid"><table><tr><th>Nama</th>${MS.map((m, i) => `<th class="${i == kini ? 'kini' : ''}">${m}</th>`).join('')}</tr>${list.map(r => `<tr class="${sayaR(r) ? 'me' : ''}"><th>${e(pendek(r.nama))}</th>${r.bln.map(v => `<td>${v ? chip(v) : ''}</td>`).join('')}</tr>`).join('')}</table></div><small>Leret ke kiri untuk bulan lain.</small>`;
   }
-  const list = S.d.jadual.filter(r => (S.bln === 'ALL' || String(r.tarikh).startsWith(S.bln)) && (!S.flt || r.nama === S.flt));
-  const mOpts = `<option value="ALL" ${S.bln === 'ALL' ? 'selected' : ''}>Semua Bulan (${YR})</option>` + MF.map((m, i) => {
-    const v = YR + '-' + String(i + 1).padStart(2, '0');
-    return `<option value="${v}" ${S.bln === v ? 'selected' : ''}>${m} ${YR}</option>`;
-  }).join('');
-  const nOpts = `<option value="">Semua Staf</option>` + S.sen.map(s => `<option value="${e(s.nama)}" ${S.flt === s.nama ? 'selected' : ''}>${e(s.nama)}</option>`).join('');
-  return tab + `<div class="card"><div class="fx"><select onchange="S.bln=this.value;draw()">${mOpts}</select><select onchange="S.flt=this.value;draw()">${nOpts}</select></div></div>` + (tarikh(list).map(hari).join('') || '<p class="m">Jadual bagi pilihan ini belum diisi.</p>');
+  const awal = ty + '-' + String(S.mb + 1).padStart(2, '0') + '-01', akhir = awal.slice(0, 8) + '31';
+  return tab + pilih + `<div class="card">${list.filter(r => r.bln[S.mb]).map(r => {
+    const cuti = S.d.cuti.filter(x => x.nama === r.nama && x.mula <= akhir && x.tamat >= awal);
+    return `<div class="bl fx ${sayaR(r) ? 'saya' : ''}"><div>${e(pendek(r.nama))}${cuti.map(x => `<small class="lv">Cuti ${fd(x.mula)}${x.tamat != x.mula ? ' – ' + fd(x.tamat) : ''}</small>`).join('')}</div><div class="tgs">${chip(r.bln[S.mb])}</div></div>`;
+  }).join('') || '<p class="m">Jadual bulan ini belum diisi.</p>'}</div>`;
 };
 
 // ---- Cuti
@@ -346,7 +361,7 @@ const cde = () => {
         <div class="fx"><div style="flex:1"><label>Tarikh</label><input type="date" id="et" value="${YR}-01-01"></div><div style="width:110px"><label>Jam</label><input type="number" id="ej" step="0.5" inputmode="decimal"></div></div>
         <button onclick="saveE()">${E.e ? 'Kemas kini CDE' : 'Simpan CDE'}</button>
       </div>
-      ${mi.map(x => `<div class="row"><div><b>${e(x.tajuk || 'CDE')}</b><small>${fd(x.tarikh)} • ${x.jam} jam ${x.fail ? `• <a href="javascript:buka('${x.id}')" style="color:var(--g)">Buka PDF</a>` : ''}</small></div><div><button class="s o" onclick="editE('${x.id}')">Edit</button> <button class="s x" onclick="del('CDE','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Belum ada rekod CDE.</p>'}
+      ${mi.map(x => `<div class="row"><div><b>${e(x.tajuk || 'CDE')}</b><small>${fd(x.tarikh)} • ${+x.jam ? x.jam + ' jam' : '<b style="color:var(--err)">Jam belum diisi, tekan Edit</b>'} ${x.fail ? `• <a href="javascript:buka('${x.id}')" style="color:var(--g)">Buka PDF</a>` : ''}</small></div><div><button class="s o" onclick="editE('${x.id}')">Edit</button> <button class="s x" onclick="del('CDE','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Belum ada rekod CDE.</p>'}
     <details><summary>Ringkasan CDE semua staf</summary>
       <button class="s o" style="margin-bottom:8px" onclick="salin()">Salin nama &amp; jam</button>
       ${S.sen.map(s => `<div class="row"><div class="fx">${avHtml(s.nama, true)}<div>${e(pendek(s.nama))}${rl(s.nama) == 'PT' ? '<span class="tg">PT</span>' : ''}</div></div><b class="jm">${sm(s.nama).jam} jam</b></div>`).join('')}
@@ -426,7 +441,7 @@ function janaPDF() {
 
 // CRUD Cuti & CDE
 function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.tab = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cn').value = x.nota; $('#cm').scrollIntoView(); }
-function editE(id) { const x = S.d.mine.find(r => r.id == id); S.tab = 'cde'; E = { e: id }; draw(); $('#et').value = x.tarikh; $('#etj').value = x.tajuk || ''; $('#ej').value = x.jam; $('#etj').scrollIntoView(); }
+function editE(id) { const x = S.d.mine.find(r => r.id == id); S.tab = 'cde'; E = { e: id }; draw(); $('#et').value = x.tarikh; $('#etj').value = x.tajuk || ''; $('#ej').value = +x.jam ? x.jam : ''; $('#etj').scrollIntoView(); }
 async function saveC() { const rec = { id: E.c || '', mula: $('#cm').value, tamat: $('#ct').value, pengganti: $('#cp').value.trim(), nota: $('#cn').value.trim() }; if (!rec.mula || !rec.tamat) return toast('Isi tarikh mula & tamat'); if (rec.tamat < rec.mula) return toast('Tarikh tamat sebelum mula'); const r = await api({ a: 'simpan', ...U, jenis: 'Cuti', rec }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function saveE() { const jam = +$('#ej').value; if (!(jam > 0)) return toast('Isi jam CDE'); const r = await api({ a: 'simpan', ...U, jenis: 'CDE', rec: { id: E.e || '', tarikh: $('#et').value || (YR + '-01-01'), tajuk: $('#etj').value.trim(), jam }, fail: E.f }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function del(j, id) { if (!confirm('Padam rekod ini?')) return; const r = await api({ a: 'padam', ...U, jenis: j, id }); if (r.ok) { toast('Dipadam'); load(); } else toast(r.err); }
