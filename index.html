@@ -159,6 +159,7 @@ nav svg{width:20px;height:20px}
 .grid .chip{min-width:72px;font-size:12px}
 }
 @media (min-width:900px) and (pointer:fine){nav .sc{display:none}}
+@media (min-width:900px){body:has(#nav[hidden]){padding-left:0}body:has(#nav[hidden]) header{margin-left:0}}
 </style>
 </head>
 <body>
@@ -169,7 +170,7 @@ nav svg{width:20px;height:20px}
     <button class="h-btn" onclick="refreshData()" aria-label="Muat semula"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
   </div>
 </header>
-<main id="app"><div class="splash" role="status" aria-label="Memuatkan"><img src="logo.png" alt="DSA Klinik Pergigian Bandar Mentakab"><div class="ring"></div><small>Memuatkan…</small></div></main>
+<main id="app"><div class="splash" role="status" aria-label="Sila tunggu"><img src="logo.png" alt="DSA Klinik Pergigian Bandar Mentakab"><div class="ring"></div><small>Sila tunggu sebentar…</small></div></main>
 <nav id="nav" hidden>
   <button data-t="utama" onclick="go('utama')"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Utama</button>
   <button data-t="cuti" onclick="go('cuti')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Cuti</button>
@@ -715,7 +716,15 @@ async function pick(f) {
 }
 addEventListener('paste', ev => { const f = ev.clipboardData && ev.clipboardData.files[0]; if (f && S.tab == 'cde') pick(f); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-(async () => { const r = await api({ a: 'senarai' }); if (r.senarai) localStorage.sen = JSON.stringify(r.senarai); S.sen = r.senarai || JSON.parse(localStorage.sen || '[]'); U ? load() : login(r.err); })();
+(async () => {
+  // Papar data tersimpan serta-merta, kemudian segarkan di belakang tabir (lebih pantas dibuka)
+  if (U && localStorage.dc && localStorage.sen) {
+    try {
+      const c = JSON.parse(localStorage.dc), l = JSON.parse(localStorage.sen);
+      if (c && c.me === U.nama) { c.roster = (c.roster || []).filter(x => !BUANG.test(x.nama)); c.cuti = (c.cuti || []).filter(x => !BUANG.test(x.nama)); S.d = c; S.sen = l; draw(); }
+    } catch (x) { }
+  }
+  const r = await api({ a: 'senarai' }); if (r.senarai) localStorage.sen = JSON.stringify(r.senarai); S.sen = r.senarai || JSON.parse(localStorage.sen || '[]'); U ? load() : login(r.err); })();
 </script>
 </body>
 </html>
