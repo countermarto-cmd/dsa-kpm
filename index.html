@@ -125,6 +125,23 @@ nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;heig
 .pbar{background:var(--soft);border:1px solid var(--g);border-radius:12px;padding:11px 12px;margin:8px 0}
 .pbar b{display:block}
 .pbar .fx{margin-top:9px;gap:8px}.pbar .fx button{flex:1}
+.bday{position:relative;overflow:hidden;border-radius:14px;padding:16px 14px 14px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#0b2e59,#12467f 62%,#1a6a8f);border:1px solid var(--gold);box-shadow:var(--sh)}
+.bday>*{position:relative;z-index:1}
+.bday h2{margin:0;font-size:19px;line-height:1.3;color:#fff}
+.bday .bel{display:inline-block;animation:goyang 2.2s ease-in-out infinite;transform-origin:50% 90%}
+.bday .ai{font-size:14px;line-height:1.5;margin:8px 0 10px;min-height:44px;color:#eef3fa}
+.bday .ai.tunggu{opacity:.75}
+.bday h5{margin:10px 0 4px;font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--gold)}
+.bday .w{background:rgba(255,255,255,.13);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13.5px;overflow-wrap:anywhere}
+.bday .w b{display:block;font-size:12px;color:var(--gold)}
+.bday .w .fx{margin-top:4px}
+.bday textarea{background:#fff;color:#152033;margin-top:6px}
+.bday button.s{background:var(--gold);color:#1a1a1a}.bday button.s.o{background:rgba(255,255,255,.18);color:#fff}
+.bday .fx{gap:8px}.bday .fx button{flex:1}
+.cf{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;opacity:0;pointer-events:none;z-index:0;animation:jatuh 3s linear 3 both}
+@keyframes jatuh{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(300px) rotate(560deg);opacity:0}}
+@keyframes goyang{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.cf{display:none}.bday .bel{animation:none}}
 @media (min-width:900px){
 body{padding:0 0 30px 220px}
 header{margin-left:-220px}
@@ -337,13 +354,56 @@ function draw() {
 }
 
 // ---- Utama: hari jadi, buletin, jadual, cuti akan datang
+// ---- Ucapan hari jadi (kad + animasi + ucapan AI + ucapan rakan)
+const WARNAK = ['#c8a24a', '#ffffff', '#5ad1e6', '#ff7a7a', '#8fe3a1', '#f6d365'];
+const confetti = () => [...Array(34)].map((_, i) => { const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, r2 = Math.abs(Math.sin(i * 78.233) * 12345.678) % 1; return `<i class="cf" style="left:${Math.round(r * 100)}%;background:${WARNAK[i % 6]};animation-delay:${(r2 * 2.2).toFixed(2)}s;animation-duration:${(2.6 + r * 1.6).toFixed(2)}s"></i>`; }).join('');
+const hariJadiIni = () => { const t = today().slice(5), l = S.d.lahir || {}; return Object.keys(l).filter(n => l[n] === t && !BUANG.test(n)); };
+const SEDIA = ['Semoga hari ini penuh dengan senyuman dan rezeki yang melimpah. Terima kasih kerana sentiasa menjadi sebahagian daripada pasukan kami.', 'Semoga sihat sentiasa, murah rezeki dan dipermudahkan segala urusan. Semoga hari istimewa ini membawa kegembiraan.', 'Semoga dikurniakan kesihatan yang baik, kebahagiaan dan kejayaan dalam setiap langkah. Kami hargai kamu!', 'Semoga setiap hari kamu secerah senyuman yang kamu berikan kepada pesakit. Nikmati hari istimewa ini!'];
+const aiKey = n => 'ai_' + today() + '_' + n;
+const aiTeks = n => { S.ai = S.ai || {}; if (S.ai[n]) return S.ai[n]; try { const v = localStorage.getItem(aiKey(n)); if (v) return (S.ai[n] = v); } catch (x) { } return ''; };
+async function muatAI(n) {
+  S.aiReq = S.aiReq || {};
+  if (aiTeks(n) || S.aiReq[n]) return;
+  S.aiReq[n] = 1;
+  const r = await api({ a: 'ucapanAI', ...U, untuk: n, panggilan: pendek(n) });
+  if (!r.ok || !r.teks) return;
+  S.ai[n] = r.teks; try { localStorage.setItem(aiKey(n), r.teks); } catch (x) { }
+  document.querySelectorAll('.bday .ai').forEach(el => { if (el.dataset.n === n) { el.textContent = r.teks; el.classList.remove('tunggu'); } });
+}
+const ucapanKad = () => {
+  const ls = hariJadiIni().sort((a, b) => (b === U.nama) - (a === U.nama));
+  if (!ls.length) return '';
+  const uc = S.d.ucapan || [], hari = +today().slice(8);
+  setTimeout(() => ls.forEach(muatAI), 0);
+  return ls.map(n => {
+    const saya = n === U.nama, p = pendek(n), mine = uc.find(x => x.untuk === n && x.dari === U.nama), semua = uc.filter(x => x.untuk === n);
+    const teks = aiTeks(n);
+    return `<div class="bday">${confetti()}
+      <h2><span class="bel">🎂</span> ${saya ? 'Selamat Hari Jadi, ' + e(p) + '!' : 'Hari ini hari jadi ' + e(p)}</h2>
+      <div class="ai ${teks ? '' : 'tunggu'}" data-n="${e(n)}">${e(teks || ('Selamat Hari Jadi, ' + p + '! ' + SEDIA[hari % SEDIA.length]))}</div>
+      ${semua.length || saya ? `<h5>Ucapan daripada rakan${semua.length ? ' (' + semua.length + ')' : ''}</h5>` : ''}
+      ${semua.map(x => `<div class="w"><b>${e(pendek(x.dari))}</b>${e(x.mesej)}</div>`).join('') || (saya ? '<small style="color:#cfd9e8">Belum ada ucapan lagi. Ucapan rakan akan muncul di sini.</small>' : '')}
+      ${saya ? '' : `<textarea rows="2" maxlength="160" placeholder="Tulis ucapan untuk ${e(p)}…">${e(mine ? mine.mesej : '')}</textarea>
+      <div class="fx" style="margin-top:6px"><button class="s" data-n="${e(n)}" onclick="hantarU(this)">${mine ? 'Kemas kini ucapan' : 'Hantar ucapan'}</button>${mine ? `<button class="s o" onclick="padamU('${e(mine.id)}')">Padam</button>` : ''}</div>`}
+    </div>`;
+  }).join('');
+};
+async function hantarU(b) {
+  const t = b.closest('.bday').querySelector('textarea'), mesej = t.value.trim();
+  if (!mesej) return toast('Tulis ucapan dahulu');
+  const r = await api({ a: 'ucapanSimpan', ...U, untuk: b.dataset.n, mesej });
+  if (!r.ok) return toast(r.err);
+  toast('Ucapan dihantar'); load();
+}
+async function padamU(id) { if (!confirm('Padam ucapan ini?')) return; const r = await api({ a: 'ucapanPadam', ...U, id }); if (!r.ok) return toast(r.err); toast('Ucapan dipadam'); load(); }
+
 const utama = () => {
     const semua = hariJadi(S.d.lahir || {}).filter(b => b.n !== U.nama), dekat = semua.filter(b => b.k <= 7), bd = dekat.length ? dekat : semua.slice(0, 1);
   const penuh = hariJadi(S.d.lahir || {}), tkh = b => b.x.getDate() + ' ' + MS[b.x.getMonth()];
   const nota = S.d.nota || [], n = S.bl ? 30 : 5;
   const borang = (id, isi) => `<textarea id="nm" rows="3" maxlength="300" placeholder="Berita atau peringatan…">${e(isi)}</textarea><div class="fx" style="margin-top:6px"><button class="s" onclick="saveN('${e(id)}')">Simpan</button><button class="s o" onclick="S.nf=false;S.ne='';draw()">Batal</button></div>`;
   const senarai = nota.slice(0, n).map(x => `<div class="bl">${S.ne == x.id ? borang(x.id, x.mesej) : `<div class="nt">${e(x.mesej)}</div><div class="fx"><small>${nm(x.nama)} • ${ago(x.masa)}</small>${x.nama == U.nama ? `<span style="white-space:nowrap"><button class="s o" onclick="S.ne='${e(x.id)}';S.nf=false;draw()">Edit</button> <button class="s x" onclick="delN('${e(x.id)}')">Buang</button></span>` : ''}</div>`}</div>`).join('');
-  return `<div class="cols ${S.jv == 'tahun' ? 'lebar' : ''}"><div>${installBanner()}
+  return `<div class="cols ${S.jv == 'tahun' ? 'lebar' : ''}"><div>${installBanner()}${ucapanKad()}
     <div class="duo">
       <div onclick="S.hj=!S.hj;draw()"><h4><svg viewBox="0 0 24 24"><path d="M4 21h16M5 21v-8h14v8M5 16c2 2 5-2 7 0s5 2 7 0M12 13V9M12 5v1"/></svg>Hari Jadi</h4>${bd.map(b => `<p class="${b.k == 0 ? 'bd' : ''}"><b>${nm(b.n)}</b><small>${b.k == 0 ? 'Hari ini. Selamat hari jadi!' : b.k == 1 ? 'Esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</small></p>`).join('') || '<small>Tarikh DSA lain belum diisi.</small>'}${penuh.length ? `<small style="color:var(--g);font-weight:800">${S.hj ? 'Tutup' : 'Lihat semua (' + penuh.length + ')'}</small>` : ''}</div>
       <div><h4><img src="kpppsm.png" alt="" class="kp-logo">KPPPSM</h4><a class="kp" href="https://datastudio.google.com/u/0/reporting/197b80cf-9a94-4da3-b197-db13f263e25b/page/HOiTD" target="_blank" rel="noopener">Semakan keahlian</a><a class="kp" href="https://kpppsm.memberhub.com.my/auth/member/login" target="_blank" rel="noopener">Daftar ahli baru</a></div>
