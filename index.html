@@ -86,6 +86,23 @@ nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;heig
 .grid .chip{min-width:64px;font-size:11px;padding:4px 5px}
 .grid .kini{background:var(--btn);color:#fff;border-radius:6px}
 .grid tr.me th{background:var(--soft);color:var(--g)}
+@media (min-width:900px){
+body{padding:0 0 30px 220px}
+header{margin-left:-220px}
+main{max-width:1120px;padding:22px 28px}
+#app[data-t=cuti],#app[data-t=cde],#app[data-t=akaun]{max-width:760px;margin:0}
+#app[data-t=login]{max-width:480px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+.cols.lebar{grid-template-columns:minmax(0,1fr)}
+.cols h3:first-child{margin-top:0}
+nav{top:66px;bottom:0;right:auto;width:220px;display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-top:0;border-right:1px solid var(--l);box-shadow:none}
+nav button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:14.5px;padding:11px 14px;border-radius:10px}
+nav button.on{box-shadow:inset 3px 0 var(--gold);background:var(--soft)}
+nav svg{width:20px;height:20px}
+#t{bottom:30px}
+.grid .chip{min-width:72px;font-size:12px}
+}
+@media (min-width:900px) and (pointer:fine){nav .sc{display:none}}
 </style>
 </head>
 <body>
@@ -202,7 +219,7 @@ const lbl = () => {
 const go = t => { stopQR(); S.tab = t; E = {}; S.nf = false; S.ne = ''; draw(); };
 
 function login(m, n) {
-  $('#nav').hidden = 1;
+  $('#nav').hidden = 1; $('#app').dataset.t = 'login';
   $('#app').innerHTML = `${installBanner()}<div class="card"><h3>Log masuk DSA KPM ${YR}</h3>
     <label>Nama</label><select id="ln" onchange="lbl()">${S.sen.map(s => `<option value="${e(s.nama)}" data-d="${s.daftar ? 1 : 0}">${e(s.nama)}</option>`).join('')}</select>
     <label>PIN 4 digit</label><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
@@ -217,7 +234,7 @@ function login(m, n) {
 }
 
 function forgotPinUI(m, n) {
-  $('#nav').hidden = 1;
+  $('#nav').hidden = 1; $('#app').dataset.t = 'login';
   const sel = n || ($('#ln') ? $('#ln').value : '');
   $('#app').innerHTML = `<div class="card"><h3>Lupa PIN</h3>
     <small>Masukkan emel yang anda daftarkan. PIN sementara 4 digit akan dihantar terus ke emel anda.</small>
@@ -274,6 +291,7 @@ async function load(showDone = false) {
 function draw() {
   $('#nav').hidden = 0;
   document.querySelectorAll('#nav button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t == S.tab));
+  $('#app').dataset.t = S.tab;
   $('#app').innerHTML = ({ utama, cuti, cde, akaun })[S.tab]();
 }
 
@@ -286,7 +304,7 @@ const utama = () => {
   const nota = S.d.nota || [], n = S.bl ? 30 : 5;
   const borang = (id, isi) => `<textarea id="nm" rows="3" maxlength="300" placeholder="Berita atau peringatan…">${e(isi)}</textarea><div class="fx" style="margin-top:6px"><button class="s" onclick="saveN('${e(id)}')">Simpan</button><button class="s o" onclick="S.nf=false;S.ne='';draw()">Batal</button></div>`;
   const senarai = nota.slice(0, n).map(x => `<div class="bl">${S.ne == x.id ? borang(x.id, x.mesej) : `<div class="nt">${e(x.mesej)}</div><div class="fx"><small>${nm(x.nama)} • ${ago(x.masa)}</small>${x.nama == U.nama ? `<span style="white-space:nowrap"><button class="s o" onclick="S.ne='${e(x.id)}';S.nf=false;draw()">Edit</button> <button class="s x" onclick="delN('${e(x.id)}')">Buang</button></span>` : ''}</div>`}</div>`).join('');
-  return `${installBanner()}
+  return `<div class="cols ${S.jv == 'tahun' ? 'lebar' : ''}"><div>${installBanner()}
     <div class="duo">
       <div onclick="S.hj=!S.hj;draw()"><h4><svg viewBox="0 0 24 24"><path d="M4 21h16M5 21v-8h14v8M5 16c2 2 5-2 7 0s5 2 7 0M12 13V9M12 5v1"/></svg>Hari Jadi</h4>${bd.map(b => `<p class="${b.k == 0 ? 'bd' : ''}"><b>${nm(b.n)}</b><small>${b.k == 0 ? 'Hari ini. Selamat hari jadi!' : b.k == 1 ? 'Esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</small></p>`).join('') || '<small>Tarikh DSA lain belum diisi.</small>'}${penuh.length ? `<small style="color:var(--g);font-weight:600">${S.hj ? 'Tutup' : 'Lihat semua (' + penuh.length + ')'}</small>` : ''}</div>
       <div onclick="S.ca=!S.ca;draw()"><h4><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Cuti</h4>${c.slice(0, 2).map(x => `<p><b>${nm(x.nama)}</b><small>${julat(x)}</small></p>`).join('') || '<small>Tiada cuti akan datang.</small>'}${c.length ? `<small style="color:var(--g);font-weight:600">${S.ca ? 'Tutup' : 'Lihat semua (' + c.length + ')'}</small>` : ''}</div>
@@ -295,8 +313,8 @@ const utama = () => {
     ${S.ca && c.length ? `<h3>Cuti akan datang</h3>${c.map(x => `<div class="row"><div><b>${nm(x.nama)}</b><small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><span>${julat(x)}</span></div>`).join('')}` : ''}
     <h3>Buletin<button class="s" onclick="S.nf=true;S.ne='';draw();$('#nm').focus()">+ Tambah</button></h3>
     <div class="card">${S.nf ? borang('', '') : ''}${senarai || (S.nf ? '' : '<p class="m">Belum ada nota.</p>')}${nota.length > 5 ? `<button class="s o" onclick="S.bl=!S.bl;draw()">${S.bl ? 'Kurang' : 'Lagi'}</button>` : ''}</div>
-    <h3>Jadual</h3>
-    ${jadual()}`;
+    </div><div><h3>Jadual</h3>
+    ${jadual()}</div></div>`;
 };
 
 // Jadual bulanan berwarna: "TUGAS / TUGAS TAMBAHAN"
