@@ -36,6 +36,9 @@ h3 button{text-transform:none;letter-spacing:0}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .duo>div{background:var(--card);border:1px solid var(--l);border-top:3px solid var(--g);border-radius:14px;padding:11px 12px;box-shadow:var(--sh);min-width:0}
 .duo>div:first-child{border-top-color:var(--gold)}
+.kp-logo{width:22px;height:22px;object-fit:contain;border-radius:50%}
+.kp{display:block;padding:7px 0;font-weight:700;font-size:13px;color:var(--g);text-decoration:none;border-top:1px solid var(--l)}.kp:first-of-type{margin-top:2px}
+.kp:hover{text-decoration:underline}
 .duo>div{cursor:default;user-select:none;-webkit-user-select:none}
 .duo h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--m);display:flex;align-items:center;gap:6px}.duo h4 svg{width:16px;height:16px}
 .duo p{margin:0 0 7px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}.duo p b{display:block;font-weight:600}.duo p:last-child{margin:0}
@@ -135,7 +138,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).
 const hr = j => (j / 6).toFixed(1);
 
 let U = JSON.parse(localStorage.dsa || 'null');
-let S = { tab: 'utama', ca: false, hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
+let S = { tab: 'utama', hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
 let E = {}, qrObj = null, deferredPrompt = null;
 
 // Tema Gelap / Cerah
@@ -298,20 +301,17 @@ function draw() {
 
 // ---- Utama: hari jadi, buletin, jadual, cuti akan datang
 const utama = () => {
-  const t = today(), c = S.d.cuti.filter(x => x.tamat >= t).sort((a, b) => a.mula < b.mula ? -1 : 1);
-  const semua = hariJadi(S.d.lahir || {}).filter(b => b.n !== U.nama), dekat = semua.filter(b => b.k <= 7), bd = dekat.length ? dekat : semua.slice(0, 1);
+    const semua = hariJadi(S.d.lahir || {}).filter(b => b.n !== U.nama), dekat = semua.filter(b => b.k <= 7), bd = dekat.length ? dekat : semua.slice(0, 1);
   const penuh = hariJadi(S.d.lahir || {}), tkh = b => b.x.getDate() + ' ' + MS[b.x.getMonth()];
-  const julat = x => fd(x.mula) + (x.tamat != x.mula ? ' – ' + fd(x.tamat) : '');
   const nota = S.d.nota || [], n = S.bl ? 30 : 5;
   const borang = (id, isi) => `<textarea id="nm" rows="3" maxlength="300" placeholder="Berita atau peringatan…">${e(isi)}</textarea><div class="fx" style="margin-top:6px"><button class="s" onclick="saveN('${e(id)}')">Simpan</button><button class="s o" onclick="S.nf=false;S.ne='';draw()">Batal</button></div>`;
   const senarai = nota.slice(0, n).map(x => `<div class="bl">${S.ne == x.id ? borang(x.id, x.mesej) : `<div class="nt">${e(x.mesej)}</div><div class="fx"><small>${nm(x.nama)} • ${ago(x.masa)}</small>${x.nama == U.nama ? `<span style="white-space:nowrap"><button class="s o" onclick="S.ne='${e(x.id)}';S.nf=false;draw()">Edit</button> <button class="s x" onclick="delN('${e(x.id)}')">Buang</button></span>` : ''}</div>`}</div>`).join('');
   return `<div class="cols ${S.jv == 'tahun' ? 'lebar' : ''}"><div>${installBanner()}
     <div class="duo">
       <div onclick="S.hj=!S.hj;draw()"><h4><svg viewBox="0 0 24 24"><path d="M4 21h16M5 21v-8h14v8M5 16c2 2 5-2 7 0s5 2 7 0M12 13V9M12 5v1"/></svg>Hari Jadi</h4>${bd.map(b => `<p class="${b.k == 0 ? 'bd' : ''}"><b>${nm(b.n)}</b><small>${b.k == 0 ? 'Hari ini. Selamat hari jadi!' : b.k == 1 ? 'Esok' : b.x.getDate() + ' ' + MS[b.x.getMonth()] + ' (' + b.k + ' hari lagi)'}</small></p>`).join('') || '<small>Tarikh DSA lain belum diisi.</small>'}${penuh.length ? `<small style="color:var(--g);font-weight:800">${S.hj ? 'Tutup' : 'Lihat semua (' + penuh.length + ')'}</small>` : ''}</div>
-      <div onclick="S.ca=!S.ca;draw()"><h4><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Cuti</h4>${c.slice(0, 2).map(x => `<p><b>${nm(x.nama)}</b><small>${julat(x)}</small></p>`).join('') || '<small>Tiada cuti akan datang.</small>'}${c.length ? `<small style="color:var(--g);font-weight:800">${S.ca ? 'Tutup' : 'Lihat semua (' + c.length + ')'}</small>` : ''}</div>
+      <div><h4><img src="kpppsm.png" alt="" class="kp-logo">KPPPSM</h4><a class="kp" href="https://datastudio.google.com/u/0/reporting/197b80cf-9a94-4da3-b197-db13f263e25b/page/HOiTD" target="_blank" rel="noopener">Semakan keahlian</a><a class="kp" href="https://kpppsm.memberhub.com.my/auth/member/login" target="_blank" rel="noopener">Daftar ahli baru</a></div>
     </div>
     ${S.hj && penuh.length ? `<h3>Semua hari jadi</h3>${penuh.map(b => `<div class="row${b.k == 0 ? ' bd' : ''}"><div><b>${nm(b.n)}</b></div><span>${b.k == 0 ? 'Hari ini' : tkh(b)}</span></div>`).join('')}` : ''}
-    ${S.ca && c.length ? `<h3>Cuti akan datang</h3>${c.map(x => `<div class="row"><div><b>${nm(x.nama)}</b><small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><span>${julat(x)}</span></div>`).join('')}` : ''}
     <h3>Buletin<button class="s" onclick="S.nf=true;S.ne='';draw();$('#nm').focus()">+ Tambah</button></h3>
     <div class="card">${S.nf ? borang('', '') : ''}${senarai || (S.nf ? '' : '<p class="m">Belum ada nota.</p>')}${nota.length > 5 ? `<button class="s o" onclick="S.bl=!S.bl;draw()">${S.bl ? 'Kurang' : 'Lagi'}</button>` : ''}</div>
     </div><div><h3>Jadual</h3>
@@ -351,16 +351,29 @@ const jadual = () => {
 };
 
 // ---- Cuti
+const jnsMC = x => /^\[MC\]/.test(x.nota || ''), notaC = x => String(x.nota || '').replace(/^\[MC\]\s*/, '');
+const julat = x => fd(x.mula) + (x.tamat != x.mula ? ' – ' + fd(x.tamat) : '');
+const tugasBln = (nama, tkh) => { const r = (S.d.roster || []).find(r => r.tahun === tkh.slice(0, 4) && r.nama === nama); return r ? r.bln[+tkh.slice(5, 7) - 1] : ''; };
+const kadC = (x, tkh) => { const tg = tugasBln(x.nama, tkh > x.mula ? tkh : x.mula); return `<div class="card"><div class="fx"><div><b>${nm(x.nama)}</b><span class="tg">${jnsMC(x) ? 'MC' : 'Cuti'}</span><small>${julat(x)}</small></div>${tg ? `<div class="tgs"><small style="margin-bottom:3px">Bertugas</small>${chip(tg)}</div>` : ''}</div>${x.pengganti ? `<small style="margin-top:6px">Pengganti: <b>${e(x.pengganti)}</b></small>` : ''}${notaC(x) ? `<small>${e(notaC(x))}</small>` : ''}</div>`; };
+
 const cuti = () => {
-  const mc = S.d.cuti.filter(x => x.nama == U.nama).sort((a, b) => a.mula < b.mula ? 1 : -1);
+  const t = today(), mc = S.d.cuti.filter(x => x.nama == U.nama).sort((a, b) => a.mula < b.mula ? 1 : -1);
+  const sedang = S.d.cuti.filter(x => x.mula <= t && x.tamat >= t).sort((a, b) => a.tamat < b.tamat ? -1 : 1);
+  const akan = S.d.cuti.filter(x => x.mula > t).sort((a, b) => a.mula < b.mula ? -1 : 1);
+  const mcJadual = (S.d.roster || []).filter(r => r.tahun === t.slice(0, 4) && /^MC\b/i.test(r.bln[+t.slice(5, 7) - 1]) && !sedang.some(x => x.nama === r.nama));
   return `<h3>Cuti Saya</h3>
       <div class="card">
         <div class="fx"><div style="flex:1"><label>Mula</label><input type="date" id="cm"></div><div style="flex:1"><label>Tamat</label><input type="date" id="ct"></div></div>
+        <label>Jenis</label><select id="cj"><option value="">Cuti</option><option value="MC">MC (cuti sakit)</option></select>
         <label>Pengganti</label><select id="cp"><option value="">Tiada / belum ada</option>${S.sen.filter(s => s.nama != U.nama && (rl(U.nama) == 'PT' || rl(s.nama) != 'PT')).map(s => `<option value="${e(s.nama)}">${e(s.nama)}</option>`).join('')}</select>
         <label>Nota</label><input id="cn">
-        <button onclick="saveC()">${E.c ? 'Kemas kini cuti' : 'Simpan cuti'}</button>
+        <button onclick="saveC()">${E.c ? 'Kemas kini' : 'Simpan'}</button>
       </div>
-      ${mc.map(x => `<div class="row"><div>${fd(x.mula)}${x.tamat != x.mula ? ' – ' + fd(x.tamat) : ''}<small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + x.nota)}</small></div><div><button class="s o" onclick="editC('${x.id}')">Edit</button> <button class="s x" onclick="del('Cuti','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Tiada rekod cuti.</p>'}`;
+      ${mc.map(x => `<div class="row"><div>${julat(x)}<span class="tg">${jnsMC(x) ? 'MC' : 'Cuti'}</span><small>${e((x.pengganti ? 'Ganti: ' + x.pengganti + '. ' : '') + notaC(x))}</small></div><div><button class="s o" onclick="editC('${x.id}')">Edit</button> <button class="s x" onclick="del('Cuti','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Tiada rekod cuti anda.</p>'}
+      <h3>Sedang bercuti / MC</h3>
+      ${sedang.map(x => kadC(x, t)).join('')}${mcJadual.map(r => `<div class="card"><div class="fx"><div><b>${nm(r.nama)}</b><span class="tg">MC</span><small>Mengikut jadual bulan ini</small></div></div></div>`).join('')}${sedang.length || mcJadual.length ? '' : '<p class="m">Tiada sesiapa bercuti hari ini.</p>'}
+      <h3>Akan bercuti</h3>
+      ${akan.map(x => kadC(x, t)).join('') || '<p class="m">Tiada cuti akan datang.</p>'}`;
 };
 
 // ---- CDE
@@ -459,9 +472,9 @@ function janaPDF() {
 }
 
 // CRUD Cuti & CDE
-function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.tab = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cn').value = x.nota; $('#cm').scrollIntoView(); }
+function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.tab = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cj').value = jnsMC(x) ? 'MC' : ''; $('#cn').value = notaC(x); $('#cm').scrollIntoView(); }
 function editE(id) { const x = S.d.mine.find(r => r.id == id); S.tab = 'cde'; E = { e: id }; draw(); $('#et').value = x.tarikh; $('#etj').value = x.tajuk || ''; $('#ej').value = +x.jam ? x.jam : ''; $('#etj').scrollIntoView(); }
-async function saveC() { const rec = { id: E.c || '', mula: $('#cm').value, tamat: $('#ct').value, pengganti: $('#cp').value.trim(), nota: $('#cn').value.trim() }; if (!rec.mula || !rec.tamat) return toast('Isi tarikh mula & tamat'); if (rec.tamat < rec.mula) return toast('Tarikh tamat sebelum mula'); const r = await api({ a: 'simpan', ...U, jenis: 'Cuti', rec }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
+async function saveC() { const rec = { id: E.c || '', mula: $('#cm').value, tamat: $('#ct').value, pengganti: $('#cp').value.trim(), nota: ($('#cj').value ? '[MC] ' : '') + $('#cn').value.trim() }; if (!rec.mula || !rec.tamat) return toast('Isi tarikh mula & tamat'); if (rec.tamat < rec.mula) return toast('Tarikh tamat sebelum mula'); const r = await api({ a: 'simpan', ...U, jenis: 'Cuti', rec }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function saveE() { const jam = +$('#ej').value; if (!(jam > 0)) return toast('Isi jam CDE'); const r = await api({ a: 'simpan', ...U, jenis: 'CDE', rec: { id: E.e || '', tarikh: $('#et').value || (YR + '-01-01'), tajuk: $('#etj').value.trim(), jam }, fail: E.f }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function del(j, id) { if (!confirm('Padam rekod ini?')) return; const r = await api({ a: 'padam', ...U, jenis: j, id }); if (r.ok) { toast('Dipadam'); load(); } else toast(r.err); }
 async function buka(id) { toast('Membuka sijil…'); const r = await api({ a: 'fail', ...U, id }); if (!r.ok) return toast(r.err); const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), c => c.charCodeAt(0))], { type: r.mime })); if (!window.open(u, '_blank')) { const a = document.createElement('a'); a.href = u; a.download = r.nama; a.click(); } }
