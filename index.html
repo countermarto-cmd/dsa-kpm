@@ -776,6 +776,9 @@ async function pick(f) {
 addEventListener('paste', ev => { const f = ev.clipboardData && ev.clipboardData.files[0]; if (f && S.tab == 'cde') pick(f); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 (async () => {
+  // Shortcut PWA: buka tab ikut ?tab=utama|cuti|cde|akaun
+  const tabUrl = new URLSearchParams(location.search).get('tab');
+  if (['utama', 'cuti', 'cde', 'akaun'].includes(tabUrl)) S.tab = tabUrl;
   // Papar data tersimpan serta-merta, kemudian segarkan di belakang tabir (lebih pantas dibuka)
   if (U && localStorage.dc && localStorage.sen) {
     try {
