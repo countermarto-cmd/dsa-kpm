@@ -113,6 +113,18 @@ nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;heig
 .nh{border-left:4px solid var(--gold)}.nh b{display:block;margin-bottom:2px}
 .kw{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .kw+.kw{border-top:1px solid var(--l);margin-top:8px;padding-top:8px}
+.splash{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62vh;gap:20px;text-align:center}
+.splash img{width:min(52vw,210px);height:auto;animation:denyut 1.8s ease-in-out infinite}
+.splash small{letter-spacing:.4px}
+.ring{width:34px;height:34px;border:3px solid var(--l);border-top-color:var(--gold);border-radius:50%;animation:pusing .9s linear infinite}
+@keyframes pusing{to{transform:rotate(360deg)}}
+@keyframes denyut{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.045);opacity:1}}
+@media (prefers-reduced-motion:reduce){.splash img{animation:none}}
+.kal .kc.pk{background:var(--btn);color:#fff;border-color:var(--btn)}
+.kal .kc.pk.jb{border:2px dashed var(--gold)}
+.pbar{background:var(--soft);border:1px solid var(--g);border-radius:12px;padding:11px 12px;margin:8px 0}
+.pbar b{display:block}
+.pbar .fx{margin-top:9px;gap:8px}.pbar .fx button{flex:1}
 @media (min-width:900px){
 body{padding:0 0 30px 220px}
 header{margin-left:-220px}
@@ -140,7 +152,7 @@ nav svg{width:20px;height:20px}
     <button class="h-btn" onclick="refreshData()" aria-label="Muat semula"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
   </div>
 </header>
-<main id="app">Memuatkan…</main>
+<main id="app"><div class="splash" role="status" aria-label="Memuatkan"><img src="logo.png" alt="DSA Klinik Pergigian Bandar Mentakab"><div class="ring"></div><small>Memuatkan…</small></div></main>
 <nav id="nav" hidden>
   <button data-t="utama" onclick="go('utama')"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Utama</button>
   <button data-t="cuti" onclick="go('cuti')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Cuti</button>
@@ -161,7 +173,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).
 const hr = j => (j / 6).toFixed(1);
 
 let U = JSON.parse(localStorage.dsa || 'null');
-let S = { tab: 'utama', cv: 'cuti', km: (new Date().getFullYear() == 2027 ? new Date().getMonth() : 0), kd: '', hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
+let S = { tab: 'utama', cv: 'cuti', pm: false, p1: '', p2: '', km: (new Date().getFullYear() == 2027 ? new Date().getMonth() : 0), kd: '', hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
 let E = {}, qrObj = null, deferredPrompt = null;
 
 // Tema Gelap / Cerah
@@ -295,6 +307,7 @@ async function doLogin() {
 }
 const out = () => { stopQR(); localStorage.removeItem('dsa'); U = null; S.tab = 'utama'; E = {}; S.nf = false; S.ne = ''; login(); };
 
+const BUANG = /shahida/i; // sudah berpindah, disembunyikan daripada app
 async function refreshData() {
   if (!U) return location.reload();
   toast('Mengemas kini data…');
@@ -312,6 +325,7 @@ async function load(showDone = false) {
     localStorage.dc = JSON.stringify(r);
     if (showDone) toast('Data dikemas kini');
   }
+  r.roster = (r.roster || []).filter(x => !BUANG.test(x.nama)); r.cuti = (r.cuti || []).filter(x => !BUANG.test(x.nama));
   S.d = r; draw();
 }
 
@@ -447,6 +461,16 @@ const jambatan = s => {
 };
 const jbTeks = j => `Ambil cuti ${j.n} hari (${j.n > 1 ? hd(j.a) + ' – ' + hd(j.b) : hd(j.a)}) → rehat ${j.tot} hari berturut-turut (${hd(j.f)} – ${hd(j.t)})`;
 const cutiHari = s => (S.d.cuti || []).filter(x => x.mula <= s && x.tamat >= s);
+const kk = s => {
+  if (S.pm) { if (!S.p1 || S.p2) { S.p1 = s; S.p2 = ''; } else if (s < S.p1) { S.p2 = S.p1; S.p1 = s; } else S.p2 = s; }
+  S.kd = s; draw();
+};
+const pilihTukar = () => { S.pm = !S.pm; S.p1 = S.p2 = ''; draw(); };
+const pilihSatu = () => { S.p2 = S.p1; draw(); };
+function kuti() {
+  const a = S.p1, b = S.p2 || S.p1; S.cv = 'cuti'; S.pm = false; S.p1 = S.p2 = ''; E = {}; draw();
+  $('#cm').value = a; $('#ct').value = b; $('#cm').scrollIntoView({ block: 'center' });
+}
 const kb = n => { S.km = Math.max(0, Math.min(11, S.km + n)); S.kd = ''; draw(); };
 
 const kalendar = () => {
@@ -456,9 +480,10 @@ const kalendar = () => {
   for (let i = 0; i < lead; i++) cells.push('<button class="kc x" tabindex="-1" aria-hidden="true"></button>');
   for (let d = 1; d <= nd; d++) {
     const s = tgl(y, m, d), h = HMAP[s], w = dow(s), jb = jambatan(s), pu = PUASA[s], n = cutiHari(s).length;
-    const cls = ['kc', (w == 0 || w == 6) && 'wk', h && 'h', h && h[2], pu && 'puasa', jb && 'jb', h && w >= 2 && w <= 4 && 'tm', s == t && 'kini', s == S.kd && 'sel'].filter(Boolean).join(' ');
+    const pk = S.p1 && s >= S.p1 && s <= (S.p2 || S.p1);
+    const cls = ['kc', pk && 'pk', (w == 0 || w == 6) && 'wk', h && 'h', h && h[2], pu && 'puasa', jb && 'jb', h && w >= 2 && w <= 4 && 'tm', s == t && 'kini', s == S.kd && 'sel'].filter(Boolean).join(' ');
     const lbl = h ? h[3] : pu ? 'Puasa' : jb ? 'Ambil' : '';
-    cells.push(`<button class="${cls}" onclick="S.kd='${s}';draw()" aria-label="${d} ${MS[m]}${h ? ', ' + h[1] : ''}"><b>${d}</b>${lbl ? `<span class="kt">${lbl}</span>` : ''}${n ? `<i class="kn">${n}</i>` : ''}</button>`);
+    cells.push(`<button class="${cls}" onclick="kk('${s}')" aria-label="${d} ${MS[m]}${h ? ', ' + h[1] : ''}"><b>${d}</b>${lbl ? `<span class="kt">${lbl}</span>` : ''}${n ? `<i class="kn">${n}</i>` : ''}</button>`);
   }
   // senarai bulan ini
   const hol = [], jbs = [];
@@ -480,12 +505,27 @@ const kalendar = () => {
       ${cs.length ? cs.map(x => `<div class="kw"><span>${nm(x.nama)}${x.pengganti ? `<small>Pengganti: ${e(x.pengganti)}</small>` : ''}</span><span class="tg">${jnsMC(x) ? 'MC' : 'Cuti'}</span></div>`).join('') : '<small style="margin-top:6px">Tiada cuti staf pada hari ini.</small>'}
     </div>`;
   }
+  let pbar = '';
+  if (S.pm) {
+    if (!S.p1) pbar = '<div class="pbar"><b>Pilih cuti</b><small style="color:var(--txt)">Tekan tarikh mula cuti.</small></div>';
+    else {
+      const a = S.p1, b = S.p2 || S.p1; let kerja = 0, hari = 0;
+      for (let x = a; x <= b; x = addD(x, 1)) { hari++; if (!off(x)) kerja++; }
+      const lain = [...new Set((S.d.cuti || []).filter(x => x.nama != U.nama && x.mula <= b && x.tamat >= a).map(x => pendek(x.nama)))];
+      pbar = `<div class="pbar"><b>${S.p2 ? hd(a) + (b != a ? ' – ' + hd(b) : '') : 'Mula: ' + hd(a)}</b>
+        <small style="color:var(--txt)">${S.p2 ? `${hari} hari, ${kerja} hari bekerja (tidak termasuk hujung minggu dan cuti umum).` : 'Tekan tarikh tamat, atau pilih cuti 1 hari sahaja.'}</small>
+        ${S.p2 && lain.length ? `<small style="margin-top:4px">Rakan lain cuti dalam tempoh ini: ${e(lain.join(', '))}</small>` : ''}
+        <div class="fx">${S.p2 ? '' : '<button class="s o" onclick="pilihSatu()">Cuti 1 hari</button>'}${S.p2 ? '<button class="s" onclick="kuti()">Isi borang cuti</button>' : ''}<button class="s o" onclick="S.p1=S.p2=\'\';draw()">Pilih semula</button></div></div>`;
+    }
+  }
   return `<div class="fx" style="margin-bottom:6px"><button class="s o" onclick="kb(-1)" ${m == 0 ? 'disabled' : ''} aria-label="Bulan sebelum">‹</button>
       <select aria-label="Bulan" onchange="S.km=+this.value;S.kd='';draw()" style="flex:1;text-align:center;font-weight:700">${MS.map((x, i) => `<option value="${i}" ${i == m ? 'selected' : ''}>${x} ${y}</option>`).join('')}</select>
       <button class="s o" onclick="kb(1)" ${m == 11 ? 'disabled' : ''} aria-label="Bulan seterusnya">›</button></div>
+    <div class="fx" style="margin-bottom:8px"><button class="s ${S.pm ? '' : 'o'}" style="flex:1" onclick="pilihTukar()">${S.pm ? 'Batal pilih cuti' : 'Pilih tarikh cuti di kalendar'}</button></div>
+    ${pbar}
     <div class="kal">${['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'].map((x, i) => `<div class="kh ${i > 4 ? 'wk' : ''}">${x}</div>`).join('')}${cells.join('')}</div>
     <div class="klg"><span><i style="background:rgba(212,52,44,.2)"></i>Cuti umum</span><span><i style="background:rgba(232,150,20,.35)"></i>Raya Cina</span><span><i style="background:rgba(30,123,69,.3)"></i>Hari Raya</span><span><i style="background:rgba(124,58,237,.25)"></i>Awal puasa</span><span><i style="border:2px dashed var(--gold);background:var(--bd)"></i>Hari jambatan (ambil cuti)</span><span><span style="color:var(--gold)">◆</span>Cuti tengah minggu</span><span><i style="background:var(--g);border-radius:7px"></i>Bil. staf cuti</span></div>
-    ${det || '<small>Tekan satu tarikh untuk lihat siapa bercuti.</small>'}
+    ${S.pm ? '' : (det || '<small>Tekan satu tarikh untuk lihat siapa bercuti.</small>')}
     <h3>Cuti umum bulan ini</h3>
     <div class="card">${hol.map(([s, n, tg]) => `<div class="kw"><span><b>${hd(s)}</b><small>${e(n)}</small></span>${tg ? `<span class="tg">${tg}</span>` : ''}</div>`).join('') || '<p class="m">Tiada cuti umum bulan ini.</p>'}</div>
     <h3>Peluang cuti (hari jambatan)</h3>
