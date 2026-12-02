@@ -529,9 +529,15 @@ const jambatan = s => {
 const jbTeks = j => `Ambil cuti ${j.n} hari (${j.n > 1 ? hd(j.a) + ' – ' + hd(j.b) : hd(j.a)}) → rehat ${j.tot} hari berturut-turut (${hd(j.f)} – ${hd(j.t)})`;
 const cutiHari = s => (S.d.cuti || []).filter(x => x.mula <= s && x.tamat >= s);
 const kk = s => {
-  if (S.pm) { if (!S.p1 || S.p2) { S.p1 = s; S.p2 = ''; } else if (s < S.p1) { S.p2 = S.p1; S.p1 = s; } else S.p2 = s; }
+  let baru = false;
+  if (S.pm) {
+    if (!S.p1) S.p1 = s;
+    else if (!S.p2) { if (s < S.p1) { S.p2 = S.p1; S.p1 = s; } else S.p2 = s; baru = true; }
+    else if (s < S.p1) S.p1 = s;       // panjangkan ke awal
+    else S.p2 = s;                      // panjangkan atau pendekkan tarikh tamat
+  }
   S.kd = s; draw();
-  if (S.pm && S.p2) setTimeout(() => { const el = document.querySelector('.pbar'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
+  if (baru) setTimeout(() => { const el = document.querySelector('.pbar'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
 };
 const pilihTukar = () => { S.pm = !S.pm; kReset(); S.kok = null; draw(); };
 const pilihSatu = () => { S.p2 = S.p1; draw(); };
@@ -621,6 +627,7 @@ const kalendar = () => {
         const aw = amaranCuti(a, b, S.kpg);
         pbar = `<div class="pbar"><b>${hd(a)}${b != a ? ' – ' + hd(b) : ''}</b>
         <small style="color:var(--txt)">${hari} hari, ${kerja} hari bekerja (tidak termasuk hujung minggu dan cuti umum).</small>
+        <small>Mahu panjangkan atau pendekkan? Tekan tarikh tamat yang lain di kalendar.</small>
         ${aw.length ? `<div class="am"><b>Perhatian</b>${aw.map(x => `<div>${e(x)}</div>`).join('')}</div>` : ''}
         <label>Jenis</label><select onchange="S.kj=this.value;draw()"><option value="">Cuti</option><option value="MC" ${S.kj ? 'selected' : ''}>MC (cuti sakit)</option></select>
         <label>Pengganti</label><select onchange="S.kpg=this.value;draw()"><option value="">Tiada / belum ada</option>${S.sen.filter(x => x.nama != U.nama && (rl(U.nama) == 'PT' || rl(x.nama) != 'PT')).map(x => `<option value="${e(x.nama)}" ${x.nama == S.kpg ? 'selected' : ''}>${e(x.nama)}</option>`).join('')}</select>
