@@ -125,6 +125,9 @@ nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;heig
 .hr{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:8px;background:var(--btn);color:#fff;font-weight:600;font-size:13px;text-decoration:none;text-align:center}.hr:hover{filter:brightness(1.12)}
 .pbar .hr{margin-top:0;flex:1}.pbar.ok{border-color:var(--ok)}.pbar{scroll-margin-top:80px}
 .am{background:var(--bd);border-left:4px solid var(--gold);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;color:var(--txt)}.am b{display:block;margin-bottom:3px}.am div+div{margin-top:3px}
+.pcb{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 8px;padding:13px 14px;font-size:15px;font-weight:700;border-radius:12px;background:var(--gold);color:#14233b;box-shadow:0 2px 8px rgba(200,162,74,.4)}
+.pcb svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pcb.on{background:var(--soft);color:var(--g);box-shadow:none;border:1.5px solid var(--g)}
 .pbar{background:var(--soft);border:1px solid var(--g);border-radius:12px;padding:11px 12px;margin:8px 0}
 .pbar b{display:block}
 .pbar .fx{margin-top:9px;gap:8px}.pbar .fx button{flex:1}
@@ -630,7 +633,8 @@ const kalendar = () => {
   return `<div class="fx" style="margin-bottom:6px"><button class="s o" onclick="kb(-1)" ${m == 0 ? 'disabled' : ''} aria-label="Bulan sebelum">‹</button>
       <select aria-label="Bulan" onchange="S.km=+this.value;S.kd='';draw()" style="flex:1;text-align:center;font-weight:700">${MS.map((x, i) => `<option value="${i}" ${i == m ? 'selected' : ''}>${x} ${y}</option>`).join('')}</select>
       <button class="s o" onclick="kb(1)" ${m == 11 ? 'disabled' : ''} aria-label="Bulan seterusnya">›</button></div>
-    <div class="fx" style="margin-bottom:8px"><button class="s ${S.pm ? '' : 'o'}" style="flex:1" onclick="pilihTukar()">${S.pm ? 'Batal pilih cuti' : 'Pilih tarikh cuti di kalendar'}</button></div>
+    <button class="pcb ${S.pm ? 'on' : ''}" onclick="pilihTukar()"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13.5v4M10 15.5h4"/></svg><span>${S.pm ? 'Batal pilih cuti' : 'Tekan di sini untuk pilih cuti di kalendar'}</span></button>
+    ${S.pm ? '' : '<small style="margin:-2px 0 8px;text-align:center">Pilih tarikh mula dan tamat, kemudian simpan rancangan cuti anda.</small>'}
     ${pbar}
     <div class="kal">${['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'].map((x, i) => `<div class="kh ${i > 4 ? 'wk' : ''}">${x}</div>`).join('')}${cells.join('')}</div>
     <div class="klg"><span><i style="background:rgba(212,52,44,.2)"></i>Cuti umum</span><span><i style="background:rgba(232,150,20,.35)"></i>Raya Cina</span><span><i style="background:rgba(30,123,69,.3)"></i>Hari Raya</span><span><i style="background:rgba(124,58,237,.25)"></i>Awal puasa</span><span><i style="border:2px dashed var(--gold);background:var(--bd)"></i>Hari jambatan (ambil cuti)</span><span><span style="color:var(--gold)">◆</span>Cuti tengah minggu</span><span><i style="background:var(--g);border-radius:7px"></i>Bil. staf cuti</span></div>
