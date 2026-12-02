@@ -76,5 +76,28 @@
         }
       ]
     }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/jadual.jpg",
+      "sizes": "1178x2576",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Jadual tugas"
+    },
+    {
+      "src": "screenshots/cuti.jpg",
+      "sizes": "1178x2576",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Cuti dan kalendar 2027"
+    },
+    {
+      "src": "screenshots/cde.jpg",
+      "sizes": "1178x2576",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "CDE saya"
+    }
   ]
 }
