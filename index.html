@@ -90,6 +90,29 @@ nav .sc i{display:flex;align-items:center;justify-content:center;width:50px;heig
 .grid .chip{min-width:64px;font-size:11px;padding:4px 5px}
 .grid .kini{background:var(--btn);color:#fff;border-radius:6px}
 .grid tr.me th{background:var(--soft);color:var(--g)}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0 4px}
+.kal .kh{font-size:11px;font-weight:700;color:var(--m);text-align:center;padding:2px 0}
+.kal .kh.wk{color:var(--err)}
+.kal button.kc{position:relative;background:var(--card);color:var(--txt);border:1px solid var(--l);border-radius:8px;padding:3px 2px 2px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;font-weight:600;overflow:hidden}
+.kal .kc.x{visibility:hidden;border:0}
+.kal .kc b{font-size:13.5px}
+.kal .kc .kt{font-size:8.5px;font-weight:700;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.kal .kc.wk{background:var(--bg);color:var(--m)}
+.kal .kc.h{background:rgba(212,52,44,.14);color:var(--err);border-color:rgba(212,52,44,.35)}
+.kal .kc.cny{background:rgba(232,150,20,.24);color:#9a5200;border-color:rgba(232,150,20,.6)}
+.kal .kc.raya{background:rgba(30,123,69,.2);color:var(--ok);border-color:rgba(30,123,69,.55)}
+.kal .kc.puasa{background:rgba(124,58,237,.18);color:#6d28d9;border-color:rgba(124,58,237,.5)}
+[data-theme="dark"] .kal .kc.cny{color:#f6b34e}[data-theme="dark"] .kal .kc.puasa{color:#c9aaff}
+.kal .kc.jb{border:2px dashed var(--gold);background:var(--bd)}
+.kal .kc.tm::after{content:'\25C6';position:absolute;top:2px;right:3px;font-size:8px;color:var(--gold)}
+.kal .kc.kini{box-shadow:0 0 0 2px var(--g)}
+.kal .kc.sel{box-shadow:0 0 0 2px var(--btn),0 0 0 4px var(--gold)}
+.kal .kn{position:absolute;right:2px;bottom:2px;background:var(--g);color:#fff;font:700 9px/14px system-ui;min-width:14px;height:14px;border-radius:7px;text-align:center;font-style:normal}
+.klg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0}.klg span{font-size:11.5px;color:var(--m);display:inline-flex;align-items:center;gap:5px}
+.klg i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--l);font-style:normal}
+.nh{border-left:4px solid var(--gold)}.nh b{display:block;margin-bottom:2px}
+.kw{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.kw+.kw{border-top:1px solid var(--l);margin-top:8px;padding-top:8px}
 @media (min-width:900px){
 body{padding:0 0 30px 220px}
 header{margin-left:-220px}
@@ -138,7 +161,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).
 const hr = j => (j / 6).toFixed(1);
 
 let U = JSON.parse(localStorage.dsa || 'null');
-let S = { tab: 'utama', hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
+let S = { tab: 'utama', cv: 'cuti', km: (new Date().getFullYear() == 2027 ? new Date().getMonth() : 0), kd: '', hj: false, jv: 'bulan', ty: '', mb: new Date().getMonth(), sen: [], d: null, bl: false, nf: false, ne: '' };
 let E = {}, qrObj = null, deferredPrompt = null;
 
 // Tema Gelap / Cerah
@@ -356,7 +379,7 @@ const julat = x => fd(x.mula) + (x.tamat != x.mula ? ' – ' + fd(x.tamat) : '')
 const tugasBln = (nama, tkh) => { const r = (S.d.roster || []).find(r => r.tahun === tkh.slice(0, 4) && r.nama === nama); return r ? r.bln[+tkh.slice(5, 7) - 1] : ''; };
 const kadC = (x, tkh) => { const tg = tugasBln(x.nama, tkh > x.mula ? tkh : x.mula); return `<div class="card"><div class="fx"><div><b>${nm(x.nama)}</b><span class="tg">${jnsMC(x) ? 'MC' : 'Cuti'}</span><small>${julat(x)}</small></div>${tg ? `<div class="tgs"><small style="margin-bottom:3px">Bertugas</small>${chip(tg)}</div>` : ''}</div>${x.pengganti ? `<small style="margin-top:6px">Pengganti: <b>${e(x.pengganti)}</b></small>` : ''}${notaC(x) ? `<small>${e(notaC(x))}</small>` : ''}</div>`; };
 
-const cuti = () => {
+const cutiSenarai = () => {
   const t = today(), mc = S.d.cuti.filter(x => x.nama == U.nama).sort((a, b) => a.mula < b.mula ? 1 : -1);
   const sedang = S.d.cuti.filter(x => x.mula <= t && x.tamat >= t).sort((a, b) => a.tamat < b.tamat ? -1 : 1);
   const akan = S.d.cuti.filter(x => x.mula > t).sort((a, b) => a.mula < b.mula ? -1 : 1);
@@ -375,6 +398,104 @@ const cuti = () => {
       <h3>Akan bercuti</h3>
       ${akan.map(x => kadC(x, t)).join('') || '<p class="m">Tiada cuti akan datang.</p>'}`;
 };
+
+// ---- Kalendar cuti umum Pahang 2027
+// Tarikh anggaran (Jadual Hari Kelepasan Am + senarai Pahang). Tarikh Islam / Deepavali boleh berubah; semak pengumuman rasmi.
+const CUTI_UMUM = [
+  ['2027-01-01', 'Tahun Baru', '', 'T.Baru'],
+  ['2027-02-06', 'Tahun Baru Cina', 'cny', 'Raya Cina'],
+  ['2027-02-07', 'Tahun Baru Cina (hari kedua)', 'cny', 'Raya Cina'],
+  ['2027-02-08', 'Cuti ganti Tahun Baru Cina', 'cny', 'Ganti CNY'],
+  ['2027-02-24', 'Nuzul Al-Quran', '', 'Nuzul'],
+  ['2027-03-10', 'Hari Raya Aidilfitri', 'raya', 'Raya'],
+  ['2027-03-11', 'Hari Raya Aidilfitri (hari kedua)', 'raya', 'Raya 2'],
+  ['2027-05-01', 'Hari Pekerja', '', 'Pekerja'],
+  ['2027-05-17', 'Hari Raya Haji', '', 'Raya Haji'],
+  ['2027-05-20', 'Hari Wesak', '', 'Wesak'],
+  ['2027-05-22', 'Hari Hol Pahang', '', 'Hol'],
+  ['2027-06-06', 'Awal Muharram', '', 'Muharram'],
+  ['2027-06-07', 'Hari Keputeraan YDP Agong', '', 'Agong'],
+  ['2027-06-08', 'Cuti ganti Awal Muharram', '', 'Ganti'],
+  ['2027-07-30', 'Hari Keputeraan Sultan Pahang', '', 'Sultan'],
+  ['2027-08-15', 'Maulidur Rasul', '', 'Maulid'],
+  ['2027-08-16', 'Cuti ganti Maulidur Rasul', '', 'Ganti'],
+  ['2027-08-31', 'Hari Kebangsaan', '', 'Merdeka'],
+  ['2027-09-16', 'Hari Malaysia', '', 'Msia'],
+  ['2027-10-28', 'Deepavali', '', 'Deepavali'],
+  ['2027-12-25', 'Krismas', '', 'Krismas']
+];
+const PUASA = { '2027-02-09': 'Awal puasa (Ramadan), anggaran' };
+const HARI = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'], HARIP = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+const HMAP = Object.fromEntries(CUTI_UMUM.map(h => [h[0], h]));
+const tgl = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+const dow = s => new Date(s + 'T00:00:00Z').getUTCDay();
+const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const off = s => { const w = dow(s); return w == 0 || w == 6 || !!HMAP[s]; };
+const hd = s => HARI[dow(s)] + ' ' + fd(s);
+// Hari jambatan: 1-2 hari bekerja yang terapit antara hujung minggu dan cuti umum (atau antara dua cuti).
+const jambatan = s => {
+  if (off(s)) return null;
+  let a = s, b = s;
+  while (!off(addD(a, -1))) a = addD(a, -1);
+  while (!off(addD(b, 1))) b = addD(b, 1);
+  const n = Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
+  if (n > 2) return null;
+  let f = a, t = b;
+  while (off(addD(f, -1))) f = addD(f, -1);
+  while (off(addD(t, 1))) t = addD(t, 1);
+  return { a, b, n, f, t, tot: Math.round((new Date(t) - new Date(f)) / 864e5) + 1 };
+};
+const jbTeks = j => `Ambil cuti ${j.n} hari (${j.n > 1 ? hd(j.a) + ' – ' + hd(j.b) : hd(j.a)}) → rehat ${j.tot} hari berturut-turut (${hd(j.f)} – ${hd(j.t)})`;
+const cutiHari = s => (S.d.cuti || []).filter(x => x.mula <= s && x.tamat >= s);
+const kb = n => { S.km = Math.max(0, Math.min(11, S.km + n)); S.kd = ''; draw(); };
+
+const kalendar = () => {
+  const y = +YR, m = S.km, nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), t = today();
+  const lead = (dow(tgl(y, m, 1)) + 6) % 7;
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<button class="kc x" tabindex="-1" aria-hidden="true"></button>');
+  for (let d = 1; d <= nd; d++) {
+    const s = tgl(y, m, d), h = HMAP[s], w = dow(s), jb = jambatan(s), pu = PUASA[s], n = cutiHari(s).length;
+    const cls = ['kc', (w == 0 || w == 6) && 'wk', h && 'h', h && h[2], pu && 'puasa', jb && 'jb', h && w >= 2 && w <= 4 && 'tm', s == t && 'kini', s == S.kd && 'sel'].filter(Boolean).join(' ');
+    const lbl = h ? h[3] : pu ? 'Puasa' : jb ? 'Ambil' : '';
+    cells.push(`<button class="${cls}" onclick="S.kd='${s}';draw()" aria-label="${d} ${MS[m]}${h ? ', ' + h[1] : ''}"><b>${d}</b>${lbl ? `<span class="kt">${lbl}</span>` : ''}${n ? `<i class="kn">${n}</i>` : ''}</button>`);
+  }
+  // senarai bulan ini
+  const hol = [], jbs = [];
+  for (let d = 1; d <= nd; d++) {
+    const s = tgl(y, m, d), h = HMAP[s], w = dow(s), jb = jambatan(s);
+    if (PUASA[s]) hol.push([s, PUASA[s], 'Awal puasa']);
+    if (h) hol.push([s, h[1], w >= 2 && w <= 4 ? 'Tengah minggu' : '']);
+    if (jb && jb.a === s) jbs.push(jb);
+  }
+  hol.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  let det = '';
+  if (S.kd && S.kd.slice(0, 7) === tgl(y, m, 1).slice(0, 7)) {
+    const s = S.kd, h = HMAP[s], w = dow(s), jb = jambatan(s), cs = cutiHari(s);
+    det = `<div class="card"><b>${HARIP[w]}, ${fd(s)} ${y}</b>
+      ${h ? `<div class="kw"><span>${e(h[1])}</span><span class="tg">Cuti umum</span></div>` : ''}
+      ${PUASA[s] ? `<div class="kw"><span>${e(PUASA[s])}</span><span class="tg">Puasa</span></div>` : ''}
+      ${h && w >= 2 && w <= 4 ? '<small style="margin-top:6px">Cuti tengah minggu.</small>' : ''}
+      ${jb ? `<div class="bd" style="margin-top:8px"><small style="color:var(--txt)"><b>Hari jambatan.</b> ${e(jbTeks(jb))}</small></div>` : ''}
+      ${cs.length ? cs.map(x => `<div class="kw"><span>${nm(x.nama)}${x.pengganti ? `<small>Pengganti: ${e(x.pengganti)}</small>` : ''}</span><span class="tg">${jnsMC(x) ? 'MC' : 'Cuti'}</span></div>`).join('') : '<small style="margin-top:6px">Tiada cuti staf pada hari ini.</small>'}
+    </div>`;
+  }
+  return `<div class="fx" style="margin-bottom:6px"><button class="s o" onclick="kb(-1)" ${m == 0 ? 'disabled' : ''} aria-label="Bulan sebelum">‹</button>
+      <select aria-label="Bulan" onchange="S.km=+this.value;S.kd='';draw()" style="flex:1;text-align:center;font-weight:700">${MS.map((x, i) => `<option value="${i}" ${i == m ? 'selected' : ''}>${x} ${y}</option>`).join('')}</select>
+      <button class="s o" onclick="kb(1)" ${m == 11 ? 'disabled' : ''} aria-label="Bulan seterusnya">›</button></div>
+    <div class="kal">${['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'].map((x, i) => `<div class="kh ${i > 4 ? 'wk' : ''}">${x}</div>`).join('')}${cells.join('')}</div>
+    <div class="klg"><span><i style="background:rgba(212,52,44,.2)"></i>Cuti umum</span><span><i style="background:rgba(232,150,20,.35)"></i>Raya Cina</span><span><i style="background:rgba(30,123,69,.3)"></i>Hari Raya</span><span><i style="background:rgba(124,58,237,.25)"></i>Awal puasa</span><span><i style="border:2px dashed var(--gold);background:var(--bd)"></i>Hari jambatan (ambil cuti)</span><span><span style="color:var(--gold)">◆</span>Cuti tengah minggu</span><span><i style="background:var(--g);border-radius:7px"></i>Bil. staf cuti</span></div>
+    ${det || '<small>Tekan satu tarikh untuk lihat siapa bercuti.</small>'}
+    <h3>Cuti umum bulan ini</h3>
+    <div class="card">${hol.map(([s, n, tg]) => `<div class="kw"><span><b>${hd(s)}</b><small>${e(n)}</small></span>${tg ? `<span class="tg">${tg}</span>` : ''}</div>`).join('') || '<p class="m">Tiada cuti umum bulan ini.</p>'}</div>
+    <h3>Peluang cuti (hari jambatan)</h3>
+    <div class="card">${jbs.map(j => `<div class="kw"><span><small style="color:var(--txt)">${e(jbTeks(j))}</small></span></div>`).join('') || '<p class="m">Tiada hari jambatan bulan ini.</p>'}</div>
+    <small style="margin-top:10px">Tarikh cuti umum ialah anggaran (Jadual Hari Kelepasan Am 2027 dan senarai Pahang). Hari Raya, Hari Raya Haji, Deepavali dan awal puasa boleh berubah ikut pengumuman rasmi.</small>`;
+};
+
+const cuti = () => `<div class="card nh"><b>Nota</b><small style="color:var(--txt)">Bahagian ini untuk perancangan dan makluman rakan sahaja. Permohonan cuti rasmi perlu dibuat sendiri dalam HRMIS.</small></div>
+  <div class="subtabs">${[['cuti', 'Cuti'], ['kal', 'Kalendar 2027']].map(([k, v]) => `<button class="${S.cv == k ? 'on' : ''}" onclick="S.cv='${k}';draw()">${v}</button>`).join('')}</div>
+  ${S.cv == 'kal' ? kalendar() : cutiSenarai()}`;
 
 // ---- CDE
 const cde = () => {
@@ -472,7 +593,7 @@ function janaPDF() {
 }
 
 // CRUD Cuti & CDE
-function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.tab = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cj').value = jnsMC(x) ? 'MC' : ''; $('#cn').value = notaC(x); $('#cm').scrollIntoView(); }
+function editC(id) { const x = S.d.cuti.find(r => r.id == id); S.tab = 'cuti'; S.cv = 'cuti'; E = { c: id }; draw(); $('#cm').value = x.mula; $('#ct').value = x.tamat; $('#cp').value = x.pengganti; $('#cj').value = jnsMC(x) ? 'MC' : ''; $('#cn').value = notaC(x); $('#cm').scrollIntoView(); }
 function editE(id) { const x = S.d.mine.find(r => r.id == id); S.tab = 'cde'; E = { e: id }; draw(); $('#et').value = x.tarikh; $('#etj').value = x.tajuk || ''; $('#ej').value = +x.jam ? x.jam : ''; $('#etj').scrollIntoView(); }
 async function saveC() { const rec = { id: E.c || '', mula: $('#cm').value, tamat: $('#ct').value, pengganti: $('#cp').value.trim(), nota: ($('#cj').value ? '[MC] ' : '') + $('#cn').value.trim() }; if (!rec.mula || !rec.tamat) return toast('Isi tarikh mula & tamat'); if (rec.tamat < rec.mula) return toast('Tarikh tamat sebelum mula'); const r = await api({ a: 'simpan', ...U, jenis: 'Cuti', rec }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
 async function saveE() { const jam = +$('#ej').value; if (!(jam > 0)) return toast('Isi jam CDE'); const r = await api({ a: 'simpan', ...U, jenis: 'CDE', rec: { id: E.e || '', tarikh: $('#et').value || (YR + '-01-01'), tajuk: $('#etj').value.trim(), jam }, fail: E.f }); if (!r.ok) return toast(r.err); E = {}; toast('Disimpan'); load(); }
