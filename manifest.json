@@ -87,14 +87,14 @@
     },
     {
       "src": "screenshots/cuti.jpg",
-      "sizes": "1178x2576",
+      "sizes": "1280x2800",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Cuti dan kalendar 2027"
     },
     {
       "src": "screenshots/cde.jpg",
-      "sizes": "1178x2576",
+      "sizes": "1280x2800",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "CDE saya"
