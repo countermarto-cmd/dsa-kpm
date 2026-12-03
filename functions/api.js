@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: /api  ->  Google Apps Script (sama seperti versi Netlify)
+// Cloudflare Pages Function: /api  ->  Google Apps Script
 const balas = o => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const gagal = err => balas({ ok: false, err });
 
