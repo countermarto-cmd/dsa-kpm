@@ -709,7 +709,7 @@ async function delN(id) { if (!confirm('Buang nota ini?')) return; const r = awa
 
 function teksTajuk() {
   const r = [...S.d.mine].sort((a, b) => a.tarikh < b.tarikh ? -1 : 1);
-  return `*Ringkasan CDE ${YR}*\n${U.nama}\n\n` + r.map((x, i) => `${i + 1}. ${x.tajuk || 'CDE'} (${fd(x.tarikh)}, ${+x.jam ? x.jam + ' jam' : 'jam belum diisi'})`).join('\n') + `\n\nJumlah: ${sm(U.nama).jam} jam`;
+  return `*Ringkasan CDE ${YR}*\n${U.nama}\n\n` + r.map((x, i) => `${i + 1}. ${fd(x.tarikh)} - ${x.tajuk || 'CDE'}`).join('\n');
 }
 function salinTajuk() {
   navigator.clipboard.writeText(teksTajuk()).then(() => toast('Disalin. Boleh paste'), () => toast('Tidak dapat disalin'));
