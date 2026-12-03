@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.pages.dsa_kpm.twa",
+        "sha256_cert_fingerprints": ["D1:EF:E8:6F:08:7D:C5:BF:51:D5:72:1C:0E:C2:EE:7E:2F:4E:41:49:EE:22:80:7E:76:41:6C:0E:86:4F:FA:30"]
+      }
+    }]
