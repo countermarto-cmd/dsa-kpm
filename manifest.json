@@ -80,7 +80,7 @@
   "screenshots": [
     {
       "src": "screenshots/jadual.jpg",
-      "sizes": "1178x2576",
+      "sizes": "1280x2800",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Jadual tugas"
