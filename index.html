@@ -677,6 +677,9 @@ const cde = () => {
         <button onclick="saveE()">${E.e ? 'Kemas kini CDE' : 'Simpan CDE'}</button>
       </div>
       ${mi.map(x => `<div class="row"><div><b>${e(x.tajuk || 'CDE')}</b><small>${fd(x.tarikh)} • ${+x.jam ? x.jam + ' jam' : '<b style="color:var(--err)">Jam belum diisi, tekan Edit</b>'} ${x.fail ? `• <a href="javascript:buka('${x.id}')" style="color:var(--g)">Buka PDF</a>` : ''}</small></div><div><button class="s o" onclick="editE('${x.id}')">Edit</button> <button class="s x" onclick="del('CDE','${x.id}')">Padam</button></div></div>`).join('') || '<p class="m">Belum ada rekod CDE.</p>'}
+    <details><summary>Ringkasan tajuk CDE saya</summary>
+      ${mi.length ? `<button class="s o" style="margin-bottom:8px" onclick="salinTajuk()">Salin ringkasan</button><div class="card" style="white-space:pre-wrap;user-select:text;overflow-wrap:anywhere">${e(teksTajuk())}</div>` : '<p class="m">Belum ada rekod CDE.</p>'}
+    </details>
     <details><summary>Ringkasan CDE semua staf</summary>
       <button class="s o" style="margin-bottom:8px" onclick="salin()">Salin nama &amp; jam</button>
       ${S.sen.map(s => `<div class="row"><div class="fx">${avHtml(s.nama, true)}<div>${e(pendek(s.nama))}${rl(s.nama) == 'PT' ? '<span class="tg">PT</span>' : ''}</div></div><b class="jm">${sm(s.nama).jam} jam</b></div>`).join('')}
@@ -704,6 +707,13 @@ const akaun = () => {
 async function saveN(id) { const mesej = $('#nm').value.trim(); if (!mesej) return toast('Tulis nota dahulu'); const r = await api({ a: 'notaSimpan', ...U, id, mesej }); if (!r.ok) return toast(r.err); S.nf = false; S.ne = ''; toast('Disimpan'); load(); }
 async function delN(id) { if (!confirm('Buang nota ini?')) return; const r = await api({ a: 'notaPadam', ...U, id }); if (!r.ok) return toast(r.err); toast('Dibuang'); load(); }
 
+function teksTajuk() {
+  const r = [...S.d.mine].sort((a, b) => a.tarikh < b.tarikh ? -1 : 1);
+  return `*Ringkasan CDE ${YR}*\n${U.nama}\n\n` + r.map((x, i) => `${i + 1}. ${x.tajuk || 'CDE'} (${fd(x.tarikh)}, ${+x.jam ? x.jam + ' jam' : 'jam belum diisi'})`).join('\n') + `\n\nJumlah: ${sm(U.nama).jam} jam`;
+}
+function salinTajuk() {
+  navigator.clipboard.writeText(teksTajuk()).then(() => toast('Disalin. Boleh paste'), () => toast('Tidak dapat disalin'));
+}
 function salin() {
   navigator.clipboard.writeText('*CDE ' + YR + '*\n' + S.sen.map((s, i) => `${i + 1}. ${pendek(s.nama)}: ${sm(s.nama).jam} jam`).join('\n')).then(() => toast('Disalin. Paste dalam WhatsApp'), () => toast('Tidak dapat disalin'));
 }
